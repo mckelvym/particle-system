@@ -1,0 +1,170 @@
+// todo
+
+Rotation around origin.
+
+/*
+// moves the attractor
+void moveAttractor(int x, int y){
+    int w = window_width;
+    int h = window_height;
+    
+    gmtl::Point3f newpos((((2*BOX_SIZE)/w)*(x - w/2)), (((-2*BOX_SIZE)/h)*(y - h/2)), 0.0);
+    attractor_position = newpos;
+    cout << "New Attractor Position: " << newpos[0] << " x " << newpos[1] << endl;
+}
+
+// resizes the attractor
+void resizeAttractor(int y){
+    int h = window_height;
+    attractor_radius = attractor_radius_max*((float)(h-y)/h);
+    if(attractor_radius < attractor_radius_min)
+        attractor_radius = attractor_radius_min;
+    cout << "New Attractor Radius: " << attractor_radius << endl;
+}
+
+// changes bounce
+void changeRestitutionCoefficient(int y){
+    int h = window_height;
+    bounce_coefficient = bounce_coefficient_max*((float)(h-y)/h);
+    cout << "New Restitution Coefficient: " << bounce_coefficient << endl;
+}
+
+// moves emitter_position
+void moveEmitter(int x, int  y){
+    int w = window_width;
+    int h = window_height;
+    
+    gmtl::Point3f newpos((((2*BOX_SIZE)/w)*(x - w/2)), (((-2*BOX_SIZE)/h)*(y - h/2)), 0.0);
+    emitter_position = newpos;
+    cout << "New Emitter Position: " << newpos[0] << " x " << newpos[1] << endl;
+}
+
+// scales k1 and k2 simultaneously
+void change_k1_k2(int x, int y){
+    int w = window_width;
+    int h = window_height;
+    //k1 = k1_max*((float)x/w;
+    // allow for repelling force.
+    k1 = (((2*k1_max)/w)*(x - w/2));
+    k2 = k2_max*((float)(h-y)/h);
+    cout << "New k1 value: " << k1 << endl;
+    cout << "New k2 value: " << k2 << endl;
+}
+
+// resizes the sphere
+void resizeSphere(int y){
+    int h = window_height;
+    sphere_radius = sphere_radius_max*((float)(h-y)/h);
+    cout << "New Sphere Radius: " << sphere_radius << endl;
+    gmtl::Spheref temp(sphere.mCenter, sphere_radius);
+    sphere = temp;
+}
+
+// changes the time step value
+void changeTimeDelta(int y){
+    int h = window_height;
+    time_step_delta = time_step_max*((float)(h-y)/h);
+    if(time_step_delta < time_step_min)
+        time_step_delta = time_step_min;
+    cout << "New Time time_step_delta: " << time_step_delta << endl;
+}
+
+// moves the sphere around
+void moveSphere(int x, int  y){
+    int w = window_width;
+    int h = window_height;
+    
+    gmtl::Point3f newpos((((2*BOX_SIZE)/w)*(x - w/2)), (((-2*BOX_SIZE)/h)*(y - h/2)), 0.0);
+    sphere.mCenter = newpos;
+    cout << "New Sphere Position: " << newpos[0] << " x " << newpos[1] << endl;
+}
+
+// changes the wind vector
+void changeWind(int x, int y){
+    int w = window_width;
+    int h = window_height;
+    
+    gmtl::Point3f newpos((((2*wind_velocity_max)/w)*(x - w/2)), (((-2*wind_velocity_max)/h)*(y - h/2)), 0.0);
+    wind_velocity = newpos;
+    cout << "New Wind Vector (velocity): " << newpos[0] << " x " << newpos[1] << endl;
+}
+*/
+
+
+
+mouseFunc:
+	/*
+    if(button == GLUT_LEFT_BUTTON && state == GLUT_DOWN){
+        if(clickMode == 'a')
+                     moveAttractor(x,y);
+        if(clickMode == 'b')
+                     resizeAttractor(y);
+        if(clickMode == 'c')
+                     changeRestitutionCoefficient(y);
+        // if clickMode == 'd', then draw_objects is changed (true/false)
+        if(clickMode == 'e')
+                     moveEmitter(x,y);
+        if(clickMode == 'k')
+                     change_k1_k2(x,y);
+        //if(clickMode == 'm')
+         //            changeMass(y);
+        //if clickMode == 'p', then use_lines is changed (true/false)
+        if(clickMode == 'Q')
+                     resizeSphere(y);
+        //if clickMode == 'r', then use_r_squared is changed (true/false)
+        if(clickMode == 's')
+                     moveSphere(x,y);
+        if(clickMode == 't')
+                     changeTimeDelta(y);
+        if(clickMode == 'w')
+                     changeWind(x,y);
+
+    }
+    if(button == GLUT_RIGHT_BUTTON && state == GLUT_DOWN){
+        moveEmitter(x,y);
+    }
+    */
+
+
+
+--- GLUT ----
+gluPerspective (FOVY, m_viz_width / m_viz_height, NEAR, FAR);
+
+m_window1_id = glutCreateWindow ("CajunBot");
+
+glutSpecialFunc (controlKey_callback);
+ glutMotionFunc (mousemotion_callback);
+
+m_sub1_id = glutCreateSubWindow (m_window1_id, ctrl_posx, ctrl_posy,
+|                                                 m_ctrl_width,
+m_ctrl_height);
+
+
+       glutSetWindow (m_window1_id);
+
+       glutPostRedisplay ();
+
+               glutInitWindowSize (m_vision_width, m_vision_height);
+               glutInitWindowPosition (vision_posx, vision_posy);
+
+       m_controlKey_index [GLUT_KEY_UP] = CBCK_FORWARD_ARROW;
+       m_controlKey_index [GLUT_KEY_DOWN] = CBCK_BACKWARD_ARROW;
+       m_controlKey_index [GLUT_KEY_LEFT] = CBCK_LEFT_ARROW;
+       m_controlKey_index [GLUT_KEY_RIGHT] = CBCK_RIGHT_ARROW;
+
+       m_controlKey_index [GLUT_KEY_PAGE_UP] = CBCK_PAGE_UP;
+       m_controlKey_index [GLUT_KEY_PAGE_DOWN] = CBCK_PAGE_DOWN;
+
+       m_controlKey_index [GLUT_KEY_F1] = CBCK_F1;
+       m_controlKey_index [GLUT_KEY_F2] = CBCK_F2;
+       m_controlKey_index [GLUT_KEY_F3] = CBCK_F3;
+       m_controlKey_index [GLUT_KEY_F4] = CBCK_F4;
+
+       m_mouseKey_index [GLUT_LEFT_BUTTON] = CBMK_LEFT_BUTTON;
+       m_mouseKey_index [GLUT_RIGHT_BUTTON] = CBMK_RIGHT_BUTTON;
+       m_mouseState_index [GLUT_DOWN] = CBMK_BUTTON_PRESS;
+       m_mouseState_index [GLUT_UP] = CBMK_BUTTON_RELEASE;
+
+              gluLookAt (Camera.xPos, Camera.yPos, Camera.zPos,
+                          Camera.xView, Camera.yView, Camera.zView,
+                          Camera.xUp, Camera.yUp, Camera.zUp);

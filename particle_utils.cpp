@@ -1,0 +1,646 @@
+#include "particle_utils.h"
+#include <GL/glut.h>
+#include <iostream>
+#include <cassert>
+
+using namespace std;
+
+ParticleUtils::~ParticleUtils(){
+	for(int i = 0; i < particle_count; i++){
+		delete particle_array[i];
+	}
+	delete particle_array;
+	delete attractor_stack;
+	delete emitter_stack;
+	delete sphere_stack;
+}
+
+ParticleUtils::ParticleUtils(){
+	set_defaults();
+	particle_array = new Particle*[particle_count];
+	for(int i = 0; i < particle_count; i++){
+		particle_array[i] = new Particle();
+	}
+}
+
+ParticleUtils::ParticleUtils(const int &num_particles){
+	assert(num_particles > 0);
+	set_defaults();
+	particle_count = num_particles;
+	particle_array = new Particle*[particle_count];
+	for(int i = 0; i < particle_count; i++){
+		particle_array[i] = new Particle();
+	}
+}
+
+ParticleUtils::ParticleUtils(const int &window_width, const int &window_height){
+	set_defaults();
+	set_window_width(window_width);
+	set_window_height(window_height);
+	particle_array = new Particle*[particle_count];
+	for(int i = 0; i < particle_count; i++){
+		particle_array[i] = new Particle();
+	}
+}
+
+ParticleUtils::ParticleUtils(const int &num_particles, const int &window_width, const int &window_height){
+	assert(num_particles > 0);
+	set_defaults();
+	set_window_width(window_width);
+	set_window_height(window_height);
+	particle_count = num_particles;
+	particle_array = new Particle*[particle_count];
+	for(int i = 0; i < particle_count; i++){
+		particle_array[i] = new Particle();
+	}
+}
+
+void ParticleUtils::set_defaults(){
+	attractor_stack = new ObjectStack();
+	emitter_stack = new ObjectStack();
+	sphere_stack = new ObjectStack();
+	particle_count = 2000;	
+	particle_ejection_strength = 0.4;
+	particle_ttl_min = 200;
+	particle_ttl_delta = 700;
+	particle_mass_min = 1.0;
+	particle_mass_delta = 2.0;
+	time_step_delta = 0.9;
+	bounce_coefficient = 0.9;
+	wind_coefficient = 0.1;	
+	wind_velocity[0] = -0.01;
+	wind_velocity[1] = 0.01;
+	wind_velocity[2] = 0.0;
+	max_range = 25.0;	
+	current_emitter = 0;
+	window_id = -1;
+	window_width = 700;
+	window_height = 700;
+	is_paused = false;
+	draw_orientation = false;
+	draw_objects = true;
+	particle_color_front[0] = 1.0;
+	particle_color_front[1] = 1.0;
+	particle_color_front[2] = 1.0;
+	particle_color_back[0] = 0.5;
+	particle_color_back[1] = 0.5;
+	particle_color_back[2] = 1.0;
+	sphere_color[0] = 0.0;
+	sphere_color[1] = 1.0;
+	sphere_color[2] = 0.0;
+	attractor_color[0] = 1.0;
+	attractor_color[1] = 0.0;
+	attractor_color[2] = 0.0;
+}
+
+void ParticleUtils::display(){
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	glMatrixMode(GL_PROJECTION);
+	glLoadIdentity();
+	glOrtho(-max_range, max_range, -max_range, max_range, -max_range*2, max_range*2);
+	glMatrixMode(GL_MODELVIEW);
+	glLoadIdentity();  
+	gluLookAt(0.0, 0.0, max_range, 0.0, 0.0, 0.0, 0.0, max_range, 0.0);
+	draw();   
+	glutSwapBuffers();
+}
+
+void ParticleUtils::idle(){
+	if(glutGetWindow() != window_id)
+		glutSetWindow(window_id);
+	
+	if(!is_paused){
+		update();
+	}
+
+	glutPostRedisplay();
+}
+
+void ParticleUtils::mouse(const int &button, const int &state, const int &x, const int &y){
+}
+
+void ParticleUtils::key(unsigned char key, const int &x, const int &y){	
+	if(key == 'o')
+		toggle_objects();
+	else if(key == 'p')
+		is_paused = !is_paused;
+	else if(key == 'q')
+		exit(0);        
+	else if(key == '2')
+		sphere_stack->delete_at(sphere_stack->get_count()-1);
+	else if(key == '3')
+		sphere_stack->add(rand()%((int)max_range*2) - 25, rand()%((int)max_range*2) - 25, 0, 4.0);      
+}
+
+void ParticleUtils::reshape(const int &w, const int &h){
+	int x,y;
+	    	
+	glViewport(x = 0, y = 0, window_width = w, window_height = h);
+}
+
+// resize function
+// deletes all old particles and releases memory to heap
+// sets the new particle count
+// allocate space for all of the particles
+// create all of the particles with particle default constructor
+void ParticleUtils::resize(const int &num_particles){
+	assert(num_particles > 0);
+	for(int i = 0; i < particle_count; i++){
+		delete particle_array[i];
+	}
+	delete particle_array;
+	particle_count = num_particles;
+	particle_array = new Particle*[particle_count];
+	for(int i = 0; i < particle_count; i++){
+		particle_array[i] = new Particle();
+	}
+}
+
+void ParticleUtils::initialize(int window_id){
+	this->window_id = window_id;
+	if(emitter_stack->is_empty()){
+		emitter_stack->add(0,0,0);
+	}
+	for(int i = 0; i < particle_count; i++){
+		initialize(particle_array[i]);
+	}
+}
+
+void ParticleUtils::update(){
+	// move the simulation ahead one step
+	for(int i = 0; i < particle_count; i++){
+	        update(particle_array[i]);     
+	}
+}
+
+int ParticleUtils::get_particle_count(){
+	return particle_count;
+}
+
+Particle* ParticleUtils::get_particle(int index){
+	assert(index < particle_count);
+	assert(index >= 0);
+	return particle_array[index];
+}
+
+ObjectStack* ParticleUtils::get_attractor_stack(){
+	return attractor_stack;
+}
+
+void ParticleUtils::set_attractor_stack(ObjectStack * &attractor_stack){
+	if(!(this->attractor_stack == attractor_stack)){
+		delete this->attractor_stack;
+		this->attractor_stack = attractor_stack;
+	}
+	else{
+		cerr << "[Warning] ParticleUtils::set_attractor_stack(): this->attractor_stack == attractor_stack\n";
+	}
+}
+
+ObjectStack* ParticleUtils::get_emitter_stack(){
+	return emitter_stack;
+}
+
+void ParticleUtils::set_emitter_stack(ObjectStack * &emitter_stack){
+	if(!(this->emitter_stack == emitter_stack)){
+		delete this->emitter_stack;
+		this->emitter_stack = emitter_stack;
+	}
+	else{
+		cerr << "[Warning] ParticleUtils::set_emitter_stack(): this->emitter_stack == emitter_stack\n";
+	}
+}
+
+ObjectStack* ParticleUtils::get_sphere_stack(){
+	return sphere_stack;
+}
+
+void ParticleUtils::set_sphere_stack(ObjectStack * &sphere_stack){
+	if(!(this->sphere_stack == sphere_stack)){
+		delete this->sphere_stack;
+		this->sphere_stack = sphere_stack;
+	}
+	else{
+		cerr << "[Warning] ParticleUtils::set_sphere_stack(): this->sphere_stack == sphere_stack\n";
+	}
+}
+
+void ParticleUtils::set_max_range(float range){
+	assert(range > 0);
+	max_range = range;
+}
+
+float ParticleUtils::get_max_range(){
+	return max_range;
+}		
+
+
+void ParticleUtils::set_ejection_strength(float strength){
+	assert(strength > 0.0);
+	particle_ejection_strength = strength;
+}
+
+float ParticleUtils::get_ejection_strength(){
+	return particle_ejection_strength;
+}
+
+void ParticleUtils::set_timeToLive_min(float ttlmin){
+	assert(ttlmin > 0.0);
+	particle_ttl_min = ttlmin;
+}
+
+float ParticleUtils::get_timeToLive_min(){
+	return particle_ttl_min;
+}
+
+void ParticleUtils::set_timeToLive_delta(float ttldelta){
+	assert(ttldelta > 0.0);
+	particle_ttl_delta = ttldelta;
+}
+
+float ParticleUtils::get_timeToLive_delta(){
+	return particle_ttl_delta;
+}
+
+float ParticleUtils::get_timeToLive_max(){
+	return particle_ttl_delta + particle_ttl_min;
+}
+
+void ParticleUtils::set_time_step(float time_step){
+	assert(time_step > 0.0);
+	time_step_delta = time_step;
+}
+
+float ParticleUtils::get_time_step(){
+	return time_step_delta;
+}
+
+void ParticleUtils::set_bounce_coefficient(float bounce){
+	assert(bounce > 0.0);
+	bounce_coefficient = bounce;
+}
+
+float ParticleUtils::get_bounce_coefficient(){
+	return bounce_coefficient;
+}
+
+void ParticleUtils::set_wind_coefficient(float k2){
+	assert(k2 >= 0.0);
+	this->wind_coefficient = wind_coefficient;
+}
+
+float ParticleUtils::get_wind_coefficient(){
+	return wind_coefficient;
+}
+	
+void ParticleUtils::set_wind_velocity(gmtl::Vec3f w){
+	wind_velocity = w;
+	gmtl::normalize(wind_velocity);
+}
+
+gmtl::Vec3f ParticleUtils::get_wind_velocity(){
+	return wind_velocity;
+}
+	
+int ParticleUtils::get_window_id(){
+	return window_id;
+}
+
+void ParticleUtils::set_window_id(int window_id){
+	this->window_id = window_id;
+}
+
+int ParticleUtils::get_window_width(){
+	return window_width;
+}
+
+void ParticleUtils::set_window_width(int window_width){
+	assert(window_width > 0);
+	this->window_width = window_width;
+}
+
+int ParticleUtils::get_window_height(){
+	return window_height;
+}
+
+void ParticleUtils::set_window_height(int window_height){
+	assert(window_height > 0);
+	this->window_height = window_height;
+}
+
+gmtl::Point3f ParticleUtils::get_particle_color_front(){
+	return particle_color_front;
+}
+
+void ParticleUtils::set_particle_color_front(const gmtl::Point3f &c){
+	particle_color_front[0] = c[0];
+	particle_color_front[1] = c[1];
+	particle_color_front[2] = c[2];
+}
+
+gmtl::Point3f ParticleUtils::get_particle_color_back(){
+	return particle_color_back;
+}
+
+void ParticleUtils::set_particle_color_back(const gmtl::Point3f &c){
+	particle_color_back[0] = c[0];
+	particle_color_back[1] = c[1];
+	particle_color_back[2] = c[2];
+}		
+
+gmtl::Point3f ParticleUtils::get_attractor_color(){
+	return attractor_color;
+}
+
+void ParticleUtils::set_attractor_color(const gmtl::Point3f &c){
+	attractor_color[0] = c[0];
+	attractor_color[1] = c[1];
+	attractor_color[2] = c[2];
+}
+
+gmtl::Point3f ParticleUtils::get_sphere_color(){
+	return sphere_color;
+}
+
+void ParticleUtils::set_sphere_color(const gmtl::Point3f &c){
+	sphere_color[0] = c[0];
+	sphere_color[1] = c[1];
+	sphere_color[2] = c[2];
+}
+
+void ParticleUtils::pause(){
+	is_paused = true;
+}
+
+void ParticleUtils::resume(){
+	is_paused = false;
+}
+
+bool ParticleUtils::paused(){
+	return is_paused;	
+}
+
+void ParticleUtils::toggle_objects(){
+	draw_objects = !draw_objects;
+}
+
+void ParticleUtils::draw(){
+	Particle * p;
+	// draw lines for the particles   
+	glBegin(GL_LINES);
+	for(int i = 0; i < particle_count; i++){
+		p = get_particle(i);       
+		float color = particle_array[i]->get_x_vel() + particle_array[i]->get_y_vel() + particle_array[i]->get_z_vel();
+        
+		// "forward" portion of particle
+		glColor3f(particle_color_front[0], particle_color_front[1], particle_color_front[2]);
+		glVertex3f(particle_array[i]->get_x_pos(), particle_array[i]->get_y_pos(), particle_array[i]->get_z_pos());
+		
+		// tail portion
+		glColor3f(particle_color_back[0], particle_color_back[1], particle_color_back[2]);
+		glVertex3f(particle_array[i]->get_x_pos()-particle_array[i]->get_x_vel(), 
+			particle_array[i]->get_y_pos()-particle_array[i]->get_y_vel(), 
+			particle_array[i]->get_z_pos()-particle_array[i]->get_z_vel());                    
+	}
+	glEnd(); 
+
+	// draws the spheres, emitter_position, attractor
+	if(draw_objects){
+		gmtl::Spheref tmp_sphere;
+		
+		glColor3f(sphere_color[0], sphere_color[1], sphere_color[2]);
+   		for(int i = 0; i < sphere_stack->get_count(); i++){
+   			tmp_sphere = sphere_stack->get_sphere_at(i);
+   			glPushMatrix();
+   			glTranslatef(tmp_sphere.mCenter[0], tmp_sphere.mCenter[1], tmp_sphere.mCenter[2]);
+   			glRotatef(0.0, 1, 1, 1);
+			glutWireSphere(tmp_sphere.mRadius, 20, 20);
+			glPopMatrix();
+   		}
+   		      	
+		glColor3f(attractor_color[0], attractor_color[1], attractor_color[2]);        		
+   		for(int i = 0; i < attractor_stack->get_count(); i++){
+   			tmp_sphere = attractor_stack->get_sphere_at(i);
+   			glPushMatrix();
+   			glTranslatef(tmp_sphere.mCenter[0], tmp_sphere.mCenter[1], tmp_sphere.mCenter[2]);
+   			glRotatef(0.0, 1, 1, 1);
+			glutWireSphere(tmp_sphere.mRadius, 20, 20);
+			glPopMatrix();
+   		}
+  	}  	
+	
+	if(draw_orientation){
+		glBegin (GL_LINES);
+	                glColor3f (0.0, 0.0, 1.0); // blue                                      
+	                glVertex3f (0, 0, 0);
+	                glVertex3f (0, 0, 5); // z axis                                       
+
+	                glColor3f (0.0, 1.0, 0.0); // green                                     
+	                glVertex3f (0, 0, 0);
+	                glVertex3f (0, 5, 0); // y axis                                       
+
+	                glColor3f (1.0, 0.0, 0.0); // red                                       
+	                glVertex3f (0, 0, 0);
+	                glVertex3f (5, 0, 0); // x axis                                       
+	        glEnd ();
+	}
+}
+
+void ParticleUtils::initialize(Particle * &particle){
+	
+	//float theta1 = 360*fastgauss(0.0, 1.0);
+	//float x_pos = particle_ejection_radius*gmtl::Math::cos(gmtl::Math::deg2Rad(theta1));
+	//float y_pos = particle_ejection_radius*gmtl::Math::sin(gmtl::Math::deg2Rad(theta1));
+	//float z_pos = fastgauss(0.0, 0.2);
+	float ejection_range = fastgauss(0.0,1.0)*particle_ejection_strength;
+	float theta2 = 360*fastgauss(0.0, 1.0);
+	float x_pos = 0.0, y_pos = 0.0, z_pos = 0.0;
+	float x_vel = ejection_range*gmtl::Math::cos(gmtl::Math::deg2Rad(theta2));
+	float y_vel = ejection_range*gmtl::Math::sin(gmtl::Math::deg2Rad(theta2));
+	float z_vel = fastgauss(0.0, 0.01);
+	float ttl = (rand()/(float)RAND_MAX)*particle_ttl_delta + particle_ttl_min;
+	float mass = (rand()/(float)RAND_MAX)*particle_mass_delta + particle_mass_min;
+	
+	int emitter = get_new_emitter() - 1;
+	
+	if(emitter != -1){
+		gmtl::Point3f e_pos = emitter_stack->get_sphere_at(emitter).mCenter;
+		particle->set_all(x_pos+e_pos[0], y_pos+e_pos[1], z_pos+e_pos[2], x_vel, y_vel, z_vel, ttl, mass);
+	}
+}
+
+
+
+// this moves the particle along one time interval,
+// checks if it is time to die
+// checks if it is near the attractor
+// checks if it collides with the sphere
+void ParticleUtils::update(Particle * &particle){
+     	//p = p + time_step_delta*Deriv(p)
+     	Particle * particle_derivative = new Particle();
+ 	    
+     	// position is actually velocity in this derivative state
+     	particle_derivative->set_position(time_step_delta * particle->get_velocity());
+     
+     	// velocity is actually acceleration in this derivative state
+     	// a = f/m, m is mass, f in net force on the particle
+	particle_derivative->set_velocity(time_step_delta*(force(particle)/particle->get_mass()));	
+    	
+    	particle->set_position(particle->get_position() + particle_derivative->get_position());
+    	particle->set_velocity(particle->get_velocity() + particle_derivative->get_velocity());
+    	 
+    				
+	delete particle_derivative;
+    	if(!particle->kill_by(time_step_delta)){
+		initialize(particle);     
+		return;
+	}
+
+	checkObjects(particle);
+}
+
+void ParticleUtils::checkObjects(Particle * &particle){
+
+	// check if a particle is too far off the map
+	gmtl::Point3f tmp(0.0,0.0,0.0);
+	gmtl::Spheref sphere;
+	if(dist(particle->get_position(), tmp) >= (max_range*1.42)){
+		initialize(particle);
+		return;
+	}
+	
+	if(!attractor_stack->is_empty()){
+		for(int i = 0; i < attractor_stack->get_count(); i++){
+			sphere = attractor_stack->get_sphere_at(i);
+			if(dist(particle->get_position(), sphere.mCenter) <= sphere.mRadius){
+				initialize(particle);
+				return;
+			}
+		}
+	}
+	
+	// check if we collide with any spheres and do something about it
+	
+	if(!sphere_stack->is_empty()){
+		for(int i = 0; i < sphere_stack->get_count(); i++){
+			sphere = sphere_stack->get_sphere_at(i);
+			if(dist(particle->get_position(), sphere.mCenter) < sphere.mRadius){
+				gmtl::Vec3f n(particle->get_x_pos()-sphere.mCenter[0], 
+					particle->get_y_pos()-sphere.mCenter[1], 
+					particle->get_z_pos()-sphere.mCenter[2]);
+				gmtl::normalize(n);
+
+				float dot = gmtl::dot(n, particle->get_velocity());
+				if(dot < 0){
+					
+					// the velocity component normal to the surface
+					gmtl::Vec3f v_n = dot * n;
+					// the tangential velocity to the surface
+					gmtl::Vec3f v_t = particle->get_velocity() - v_n;
+					// new velocity of the particle, bounce_coefficient is the restitution coefficient
+					gmtl::Vec3f v_new = v_t - bounce_coefficient * v_n;
+
+					particle->set_velocity(v_new);
+					
+				}
+			}
+		}
+	}
+
+
+}
+
+gmtl::Vec3f ParticleUtils::force(Particle * &p){
+	// k1*m*d / r^2         -    k2(v - wind_velocity)
+	// k1 and k2 affect strength
+	// d is a normalized vector pointing from p to attractor
+	// r is distance between p and attractor
+	// wind_velocity is wind velocity
+
+	gmtl::Vec3f forces(0.0, 0.0, 0.0);
+	gmtl::Point3f pos = p->get_position();
+	float r = 0.0;
+	if(!attractor_stack->is_empty()){
+		for(int i = 0; i < attractor_stack->get_count(); i++){
+			object_node tmp = attractor_stack->get_at(i);
+			gmtl::Vec3f d(tmp.s.mCenter[0]-pos[0], tmp.s.mCenter[1]-pos[1], tmp.s.mCenter[2]-pos[2]);
+			gmtl::normalize(d);
+			
+			r = dist(pos,tmp.s.mCenter);
+			forces += ((tmp.mass*p->get_mass()*d)/(r*r)) - (wind_coefficient*(p->get_velocity() - wind_velocity));
+			//forces += ((k1*p->get_mass()*d)/(r*r)) - (k2*(p->get_velocity() - wind_velocity));
+		}
+	}
+
+	return forces;
+}
+
+
+// calculates distance between two points
+float ParticleUtils::dist(const gmtl::Point3f &point1, const gmtl::Point3f &point2){
+      return sqrt( pow(point1[0]-point2[0], 2) + pow(point1[1]-point2[1], 2) + pow(point1[2]-point2[2], 2) );
+}
+
+int ParticleUtils::get_new_emitter(){
+	if(emitter_stack->is_empty()){
+		cerr << "[Error] ParticleUtils::get_new_emitter(): this->emitter_stack->is_empty() == true, No emitters defined!\n";
+		return 0;
+	}	
+	if(current_emitter < emitter_stack->get_count()){
+		return ++current_emitter;
+	}
+	else{
+		return current_emitter = 1;
+	}
+}
+
+// Pseudo-Gaussian pseudo-random generator
+// by Christoph Borst - Tuesday, 14 November 2006, 07:48 PM
+// Originally by Donald H. House.
+// Here's a random-number function that takes a mean and standard deviation.
+float ParticleUtils::fastgauss(const float &mean, const float &std){
+	#define RESOLUTION 2500
+	static float lookup[RESOLUTION+1];
+
+	#define itblmax    20    
+	/* length - 1 of table describing F inverse */
+	#define didu    40.0    
+	/* time_step_delta table position / time_step_delta ind. variable           itblmax / 0.5 */
+
+	static float tbl[] =
+	{0.00000E+00, 6.27500E-02, 1.25641E-01, 1.89000E-01,
+	2.53333E-01, 3.18684E-01, 3.85405E-01, 4.53889E-01,
+	5.24412E-01, 5.97647E-01, 6.74375E-01, 7.55333E-01,
+	8.41482E-01, 9.34615E-01, 1.03652E+00, 1.15048E+00,
+	1.28167E+00, 1.43933E+00, 1.64500E+00, 1.96000E+00,
+	3.87000E+00};
+
+  	static int hereb4;
+  
+	float u, di, time_step_delta, result;
+	int i, index, minus = 1;
+
+	if(!hereb4){
+		for (i = 0; i <= RESOLUTION; i++){
+			if ((u = i/(float)RESOLUTION) > 0.5){
+				minus = 0;
+				u -= 0.5;
+			}
+
+			/* interpolate gaussian random number using table */
+
+			index = (int)(di = (didu * u));
+			di -= (float)index;
+			time_step_delta =  tbl[index] + (tbl[index + 1] - tbl[index]) * di;
+			lookup[i] = (minus ? -time_step_delta : time_step_delta);
+		}
+
+		srand(time(NULL));
+		hereb4 = 1;
+	}
+
+	i = rand()/(RAND_MAX/RESOLUTION)+1;
+	if (i > RESOLUTION)
+		i = RESOLUTION;
+	return(mean + std * lookup[i]);
+}
