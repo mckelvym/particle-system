@@ -30,7 +30,7 @@ The rewrite divides the program into classes. It adds a GLUI control panel and t
 
 - The program builds and runs on macOS.
 - The Linux build is not tested.
-- Some features are not complete. Refer to [Known limitations](#known-limitations) and [todo.txt](todo.txt).
+- Some features are not complete. Refer to [Known limitations](#known-limitations).
 
 ## Simulation
 
@@ -129,6 +129,7 @@ With `-t`, the program starts three threads: one each for the attractors, the em
 - The GLUI control panel has only one line of example text and a Quit button.
 - Without `-t`, the scene has no attractors and no spheres at the start. Only the drag force acts on the particles. To add an attractor or a sphere, use the mouse.
 - With `-t`, the threads replace the objects at intervals. The threads also replace the objects that you move or resize with the mouse.
+- The view does not rotate around the origin.
 - The rewrite does not have the Bezier-curve animation of the CMPS 415 version (`params.txt`).
 
 ## Credits
