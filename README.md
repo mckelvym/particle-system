@@ -2,11 +2,13 @@
 
 ## About
 
-Particle system in C++ with OpenGL, GLUT and GLUI: a class-based rewrite of an assignment from Computer Graphics (CMPS 415).
+This program is a particle system in C++ with OpenGL, GLUT and GLUI. It is a class-based rewrite of an assignment from Computer Graphics (CMPS 415).
 
 ## Context
 
-The rewrite starts from [Assignment #5](https://github.com/mckelvym/computer-graphics-cmps415/tree/main/assignment5) of Computer Graphics (CMPS 415), a particle system in one file. [sample.cpp](sample.cpp) and [makefile_old](makefile_old) are copies of that assignment's `assignment5.cpp` and `makefile`. The rewrite divides the program into classes, adds a GLUI control panel, and adds threads that move the objects in the scene. The rewrite is not complete. [todo.txt](todo.txt) has notes on the work that remains.
+The rewrite starts from [Assignment #5](https://github.com/mckelvym/computer-graphics-cmps415/tree/main/assignment5) of CMPS 415. That assignment is a particle system in one file. [sample.cpp](sample.cpp) and [makefile_old](makefile_old) are copies of its `assignment5.cpp` and `makefile`.
+
+The rewrite divides the program into classes. It adds a GLUI control panel and threads that move the objects in the scene.
 
 | Files | Contents |
 |---|---|
@@ -17,52 +19,94 @@ The rewrite starts from [Assignment #5](https://github.com/mckelvym/computer-gra
 | [object_thread.h](object_thread.h), [object_thread.cpp](object_thread.cpp) | Threads that move the objects |
 | [glut_interface.h](glut_interface.h), [glut_interface.cpp](glut_interface.cpp) | The GLUT window and callbacks |
 | [glui_tools.h](glui_tools.h), [glui_tools.cpp](glui_tools.cpp) | The GLUI control panel |
-| [makefile](makefile) | Linux build |
-| [sample.cpp](sample.cpp), [makefile_old](makefile_old) | The CMPS 415 assignment that the rewrite starts from |
+| [makefile](makefile) | The build for macOS and Linux |
+| [sample.cpp](sample.cpp), [makefile_old](makefile_old) | The CMPS 415 assignment (reference only) |
+
+## Status
+
+- The program builds and runs on macOS.
+- The Linux build is not tested.
+- Some features are not complete. Refer to [Known limitations](#known-limitations) and [todo.txt](todo.txt).
 
 ## Simulation
 
-The scene has three kinds of objects. Each kind is in its own list of spheres:
+The scene has three types of objects. Each type has its own list of spheres:
 
-- **Emitters:** the particles start at the emitters, one emitter after the other. If there is no emitter, the program adds one at the origin.
-- **Attractors:** each attractor adds two forces to a particle, a pull `m_a * m_p * d / r²` and a drag `k (v_wind − v)`:
-  - `m_a` is the mass of the attractor and `m_p` is the mass of the particle.
-  - `d` is the unit vector to the attractor, and `r` is the distance to it.
-  - `k` is the drag coefficient (0.1), `v` is the velocity of the particle, and `v_wind` is the wind velocity.
-- **Spheres:** a particle that goes into a sphere bounces off its surface. The restitution coefficient is 0.9.
+- **Emitters:** The particles start at the emitters, one emitter after the other. If there is no emitter, the program adds one at the origin.
+- **Attractors:** Each attractor pulls a particle with the force `m_a * m_p * d / r²`.
+  - `m_a` is the mass of the attractor. `m_p` is the mass of the particle.
+  - `d` is the unit vector to the attractor. `r` is the distance to the attractor.
+- **Spheres:** When a particle goes into a sphere, the sphere reflects it. The restitution coefficient is 0.9.
 
-The program has 2000 particles. A new particle gets a random direction and speed from a pseudo-Gaussian generator, a random lifetime, and a random mass from 1 to 3. Each step moves the particles with the Euler method and a time step of 0.9. The program starts a particle again when its lifetime ends, when it goes into an attractor, or when it goes too far from the origin.
+A drag force `k (v_wind − v)` also acts on all particles:
 
-Each particle is a line from its position back along its velocity, white at the front and blue at the back. Spheres are green wire spheres and attractors are red wire spheres. The view is orthographic and shows the area from −25 to 25 on the x and y axes.
+- `k` is the drag coefficient (0.1).
+- `v` is the velocity of the particle.
+- `v_wind` is the wind velocity.
+
+The program has 2000 particles. Each new particle gets a random direction, speed, lifetime, and mass (1 to 3). Each step moves the particles with the Euler method and a time step of 0.9. The program starts a particle again when:
+
+- Its lifetime ends.
+- It goes into an attractor.
+- It goes too far from the origin.
+
+Each particle is a line from its position back along its velocity. The line is white at the front and blue at the back. Spheres are green and attractors are red. The view is orthographic and shows −25 to 25 on the x and y axes.
+
+## Build the program
+
+The program uses these libraries:
+
+- GLUT
+- [GLUI](https://github.com/libglui/glui) 2.x
+- [GMTL](https://github.com/rpavlik/gmtl) (headers only)
+
+The [makefile](makefile) finds GMTL in `third_party/gmtl`. To use a different location, set `GMTL_DIR`.
+
+On macOS, the program uses the Apple GLUT and OpenGL frameworks:
+
+1. Install GLUI: `brew install glui`
+2. Get GMTL: `git clone --depth 1 https://github.com/rpavlik/gmtl third_party/gmtl`
+3. Build the program: `make`
+
+On Linux:
+
+1. Install freeglut and GLUI. On Debian or Ubuntu, install `freeglut3-dev` and `libglui-dev`.
+2. Get GMTL (step 2 above).
+3. Build the program: `make`
 
 ## Run the program
 
-The [makefile](makefile) is for Linux with GLUT, GLUI, and GMTL. `make` builds `particle_system` and copies it to `~/bin`.
+To start the program with the animation threads, type `./particle_system -t`.
 
 | Option | Effect |
 |---|---|
-| `-w N`, `-width N` | Window width (default 700) |
-| `-h N`, `-height N` | Window height (default 700) |
-| `-t`, `-threads` | Start the threads that move the objects |
-| `-help`, `-?` | Show the options |
+| `-w N`, `-width N` | Sets the window width (default 700) |
+| `-h N`, `-height N` | Sets the window height (default 700) |
+| `-t`, `-threads` | Starts the threads that move the objects |
+| `-help`, `-?` | Shows the options |
 
 | Key | Effect |
 |---|---|
-| `p` | Pause or continue the simulation |
-| `o` | Show or hide the spheres and attractors |
-| `3` | Add a sphere at a random position |
-| `2` | Remove the oldest sphere |
-| `q` | Quit |
+| `p` | Stops or continues the simulation |
+| `o` | Shows or hides the spheres and attractors |
+| `3` | Adds a sphere at a random position |
+| `2` | Removes the oldest sphere |
+| `q` | Stops the program |
 
-With `-t`, the program starts one thread for the attractors, one for the emitters, and one for the spheres. Each thread removes the oldest object in its list, adds an object with a random position, radius, and mass, and then waits.
+With `-t`, the program starts three threads: one each for the attractors, the emitters, and the spheres. Each thread removes the oldest object in its list. Then it adds an object with a random position, radius, and mass, and waits:
+
+- Attractors: 1 to 2 seconds
+- Emitters: 2 to 4 seconds
+- Spheres: 5 to 6 seconds
 
 ## Known limitations
 
-- The mouse does nothing. The mouse commands of the CMPS 415 version are not in the rewrite yet ([todo.txt](todo.txt)).
-- The GLUI control panel has only a line of example text and a Quit button.
-- Without `-t`, the scene has no attractors and no spheres at the start. Thus no force acts on the particles, and they move in straight lines.
-- The threads change the lists of objects without a lock while the program draws them.
+- The mouse does not do anything. The mouse commands of the CMPS 415 version are not in the rewrite. Refer to [todo.txt](todo.txt).
+- The GLUI control panel has only one line of example text and a Quit button.
+- Without `-t`, the scene has no attractors and no spheres at the start. Only the drag force acts on the particles. They slow down and move with the wind.
+- All particles have the same colors. The CMPS 415 version sets the color from the speed.
+- The rewrite does not have the Bezier-curve animation of the CMPS 415 version (`params.txt`).
 
 ## Credits
 
-The pseudo-Gaussian random number generator (`fastgauss` in [particle_utils.cpp](particle_utils.cpp), and in [sample.cpp](sample.cpp)) is by Christoph Borst, originally by Donald H. House.
+Christoph Borst wrote the pseudo-Gaussian random number generator, from an original by Donald H. House. It is `fastgauss` in [particle_utils.cpp](particle_utils.cpp) and in [sample.cpp](sample.cpp).
