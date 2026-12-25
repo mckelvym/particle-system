@@ -6,6 +6,7 @@
 #include <gmtl/Vec.h>
 #include <gmtl/VecOps.h>
 #include <gmtl/Point.h>
+#include <pthread.h>
 
 class ParticleUtils{
 	public:
@@ -69,6 +70,8 @@ class ParticleUtils{
 		gmtl::Point3f	get_sphere_color();
 		void		set_sphere_color(const gmtl::Point3f &c);
 		
+		pthread_mutex_t*	get_objects_mutex();
+
 		void		update();
 		
 	private:	
@@ -111,6 +114,7 @@ class ParticleUtils{
 		gmtl::Point3f	particle_color_back;
 		gmtl::Point3f	attractor_color;
 		gmtl::Point3f	sphere_color;
+		pthread_mutex_t	objects_mutex;	// guards the three object stacks against the animation threads
 };
 
 #endif

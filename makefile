@@ -1,18 +1,31 @@
-CC=g++
-CFLAGS=-I/usr/include -L/usr/lib
-LDFLAGS=-lglui -lglut -lGLU -lGL -lXmu
-BINDIR=~/bin
-PROGS=particle_system
+CXX      ?= g++
+CXXFLAGS ?= -O2 -Wall
+GMTL_DIR ?= third_party/gmtl
+CPPFLAGS += -I$(GMTL_DIR)
 
-all: ${PROGS}
-	make install -s
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),Darwin)
+    # Apple's GLUT and OpenGL frameworks; GLUI from Homebrew (brew install glui).
+    GLUI_PREFIX ?= $(shell brew --prefix glui 2>/dev/null)
+    CPPFLAGS += -I$(GLUI_PREFIX)/include -DGL_SILENCE_DEPRECATION
+    LDLIBS   += -L$(GLUI_PREFIX)/lib -lglui -framework GLUT -framework OpenGL
+else
+    LDLIBS   += -lglui -lglut -lGLU -lGL
+endif
+LDLIBS += -lpthread
+
+PROGS = particle_system
+OBJECTS = main.o object_stack.o object_thread.o particle.o particle_utils.o glut_interface.o glui_tools.o
+
+all: $(PROGS)
+
+$(PROGS): $(OBJECTS)
+	$(CXX) $(CXXFLAGS) -o $@ $(OBJECTS) $(LDFLAGS) $(LDLIBS)
+
+%.o: %.cpp $(wildcard *.h)
+	$(CXX) $(CPPFLAGS) $(CXXFLAGS) -c $< -o $@
+
 clean:
-	rm -f ${PROGS} *.o *~
-install:
-	cp ${PROGS} ${BINDIR}
+	rm -f $(PROGS) *.o *~
 
-
-PARTICLE_SYSTEM_OBJECTS=main.o object_stack.o object_thread.o particle.o particle_utils.o glut_interface.o glui_tools.o
-particle_system : ${PARTICLE_SYSTEM_OBJECTS}
-	${CC} -o $@ ${PARTICLE_SYSTEM_OBJECTS} ${CFLAGS} ${LDFLAGS}
-
+.PHONY: all clean

@@ -47,11 +47,11 @@ void ObjectStack::delete_at(int index){
 			return;
 		}
 		
-		for(int i = 0; i < (count - 2); i++)
+		// walk to the node just before index, then unlink the node at index
+		for(int i = 0; i < (index - 1); i++)
 			temp = temp->next;
 		object_node * temp2 = temp->next;
-		if(temp->next->next != NULL)
-			temp->next = temp->next->next;
+		temp->next = temp2->next;
 		count--;
 		delete temp2;
 		return;
@@ -162,7 +162,7 @@ gmtl::Spheref ObjectStack::get_sphere_at(int index){
 	assert(index >= 0);
 	
 	if(index >= count){
-		return *(new gmtl::Spheref(*(new gmtl::Point3f(0.0, 0.0, 0.0)), 0.0));
+		return gmtl::Spheref(gmtl::Point3f(0.0, 0.0, 0.0), 0.0);
 	}
 	
 	object_node * temp;

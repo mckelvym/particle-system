@@ -2,7 +2,7 @@
 #define GLUI_TOOLS_H
 
 #include "glut_interface.h"
-#include <glui.h>
+#include <GL/glui.h>
 
 class GluiTools{
 	public:

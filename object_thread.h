@@ -6,7 +6,8 @@
 
 struct ObjectThreadPacket{
 	ObjectStack	*object_stack;
-	char		*stack_description;
+	pthread_mutex_t	*mutex;		// shared with ParticleUtils; guards object_stack
+	const char	*stack_description;
 	float		max_range;
 	float		min_radius;
 	float		delta_radius;
@@ -24,7 +25,7 @@ class ObjectThread{
 		/***	Constructors		***/
 
 		~ObjectThread();
-		ObjectThread(ObjectStack * object_stack, char * stack_description);
+		ObjectThread(ObjectStack * object_stack, pthread_mutex_t * mutex, const char * stack_description);
 
 		/***	Public Methods		***/
 		void		set_packet(float max_range,
@@ -38,7 +39,6 @@ class ObjectThread{
 		/***	Private Methods		***/
 
 		/*** 	Private Data Members	***/
-		pthread_mutex_t		mutex;
 		ObjectThreadPacket	*object_thread_packet;
 		bool			started;
 };

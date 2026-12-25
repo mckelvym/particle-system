@@ -1,42 +1,51 @@
 #include "object_thread.h"
 #include <iostream>
 #include <cassert>
+#include <cstdlib>
+#include <ctime>
 
 using namespace std;
+
+// sleeps for the given number of microseconds (usleep is not required to accept >= 1 second)
+static void sleep_microseconds(long microseconds){
+	struct timespec ts;
+	ts.tv_sec = microseconds / 1000000;
+	ts.tv_nsec = (microseconds % 1000000) * 1000;
+	nanosleep(&ts, NULL);
+}
 
 void* start_daemon(void *data){
 	ObjectThreadPacket * obj = (ObjectThreadPacket *) data;
 	
 	cout << "Started \"" << obj->stack_description << "\" thread.\n";
 
-	//pthread_mutex_lock(&mutex);	
 	while(true) {
-		if(false == false){
+		// replace the oldest object with a new, randomly placed one
+		pthread_mutex_lock(obj->mutex);
+		if(!obj->object_stack->is_empty())
 			obj->object_stack->delete_at(obj->object_stack->get_count()-1);
-			obj->object_stack->add(
-				(rand()/(float)RAND_MAX)*(obj->max_range*2)-obj->max_range,
-				(rand()/(float)RAND_MAX)*(obj->max_range*2)-obj->max_range,
-				0.0,
-				(rand()/(float)RAND_MAX)*(obj->delta_radius)+obj->min_radius,
-				(rand()/(float)RAND_MAX)*(obj->delta_mass)+obj->min_mass);
-				
-			usleep((int)(rand()/(float)RAND_MAX)*(obj->delta_sleep) + obj->min_sleep);
-		}
+		obj->object_stack->add(
+			(rand()/(float)RAND_MAX)*(obj->max_range*2)-obj->max_range,
+			(rand()/(float)RAND_MAX)*(obj->max_range*2)-obj->max_range,
+			0.0,
+			(rand()/(float)RAND_MAX)*(obj->delta_radius)+obj->min_radius,
+			(rand()/(float)RAND_MAX)*(obj->delta_mass)+obj->min_mass);
+		pthread_mutex_unlock(obj->mutex);
+			
+		sleep_microseconds((long)((rand()/(float)RAND_MAX)*(obj->delta_sleep)) + obj->min_sleep);
 	}
 	
-	//pthread_mutex_unlock(&mutex);
 	pthread_exit(NULL);
 }
 
 ObjectThread::~ObjectThread(){
-	delete object_thread_packet->stack_description;
 	delete object_thread_packet;
 }
 
-ObjectThread::ObjectThread(ObjectStack * object_stack, char * stack_description){
-	pthread_mutex_init(&mutex,NULL);
+ObjectThread::ObjectThread(ObjectStack * object_stack, pthread_mutex_t * mutex, const char * stack_description){
 	object_thread_packet = new ObjectThreadPacket;
 	object_thread_packet->object_stack = object_stack;
+	object_thread_packet->mutex = mutex;
 	object_thread_packet->stack_description = stack_description;
 	object_thread_packet->max_range = 25.0;
 	object_thread_packet->min_radius = 0.2;
@@ -67,6 +76,6 @@ void ObjectThread::start(){
 		started = true;
 		pthread_t thread_id;
 		pthread_create(&thread_id, NULL, start_daemon, (void *) object_thread_packet);
+		pthread_detach(thread_id);
 	}
 }
-

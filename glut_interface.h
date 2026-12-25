@@ -4,6 +4,8 @@
 #include "particle_utils.h"
 
 class GlutInterface{
+	friend class GluiTools;
+
 	public:
 		/***	Constructors		***/		
 		~GlutInterface();

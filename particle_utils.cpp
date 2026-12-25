@@ -1,7 +1,14 @@
 #include "particle_utils.h"
+#ifdef __APPLE__
+#include <GLUT/glut.h>
+#else
 #include <GL/glut.h>
+#endif
 #include <iostream>
 #include <cassert>
+#include <cmath>
+#include <cstdlib>
+#include <ctime>
 
 using namespace std;
 
@@ -9,7 +16,7 @@ ParticleUtils::~ParticleUtils(){
 	for(int i = 0; i < particle_count; i++){
 		delete particle_array[i];
 	}
-	delete particle_array;
+	delete[] particle_array;
 	delete attractor_stack;
 	delete emitter_stack;
 	delete sphere_stack;
@@ -56,6 +63,7 @@ ParticleUtils::ParticleUtils(const int &num_particles, const int &window_width, 
 }
 
 void ParticleUtils::set_defaults(){
+	pthread_mutex_init(&objects_mutex, NULL);
 	attractor_stack = new ObjectStack();
 	emitter_stack = new ObjectStack();
 	sphere_stack = new ObjectStack();
@@ -101,7 +109,9 @@ void ParticleUtils::display(){
 	glMatrixMode(GL_MODELVIEW);
 	glLoadIdentity();  
 	gluLookAt(0.0, 0.0, max_range, 0.0, 0.0, 0.0, 0.0, max_range, 0.0);
-	draw();   
+	pthread_mutex_lock(&objects_mutex);
+	draw();
+	pthread_mutex_unlock(&objects_mutex);   
 	glutSwapBuffers();
 }
 
@@ -110,7 +120,9 @@ void ParticleUtils::idle(){
 		glutSetWindow(window_id);
 	
 	if(!is_paused){
+		pthread_mutex_lock(&objects_mutex);
 		update();
+		pthread_mutex_unlock(&objects_mutex);
 	}
 
 	glutPostRedisplay();
@@ -126,10 +138,17 @@ void ParticleUtils::key(unsigned char key, const int &x, const int &y){
 		is_paused = !is_paused;
 	else if(key == 'q')
 		exit(0);        
-	else if(key == '2')
-		sphere_stack->delete_at(sphere_stack->get_count()-1);
-	else if(key == '3')
-		sphere_stack->add(rand()%((int)max_range*2) - 25, rand()%((int)max_range*2) - 25, 0, 4.0);      
+	else if(key == '2'){
+		pthread_mutex_lock(&objects_mutex);
+		if(!sphere_stack->is_empty())
+			sphere_stack->delete_at(sphere_stack->get_count()-1);
+		pthread_mutex_unlock(&objects_mutex);
+	}
+	else if(key == '3'){
+		pthread_mutex_lock(&objects_mutex);
+		sphere_stack->add(rand()%((int)max_range*2) - 25, rand()%((int)max_range*2) - 25, 0, 4.0);
+		pthread_mutex_unlock(&objects_mutex);
+	}
 }
 
 void ParticleUtils::reshape(const int &w, const int &h){
@@ -148,7 +167,7 @@ void ParticleUtils::resize(const int &num_particles){
 	for(int i = 0; i < particle_count; i++){
 		delete particle_array[i];
 	}
-	delete particle_array;
+	delete[] particle_array;
 	particle_count = num_particles;
 	particle_array = new Particle*[particle_count];
 	for(int i = 0; i < particle_count; i++){
@@ -158,12 +177,14 @@ void ParticleUtils::resize(const int &num_particles){
 
 void ParticleUtils::initialize(int window_id){
 	this->window_id = window_id;
+	pthread_mutex_lock(&objects_mutex);
 	if(emitter_stack->is_empty()){
 		emitter_stack->add(0,0,0);
 	}
 	for(int i = 0; i < particle_count; i++){
 		initialize(particle_array[i]);
 	}
+	pthread_mutex_unlock(&objects_mutex);
 }
 
 void ParticleUtils::update(){
@@ -171,6 +192,10 @@ void ParticleUtils::update(){
 	for(int i = 0; i < particle_count; i++){
 	        update(particle_array[i]);     
 	}
+}
+
+pthread_mutex_t* ParticleUtils::get_objects_mutex(){
+	return &objects_mutex;
 }
 
 int ParticleUtils::get_particle_count(){
@@ -286,7 +311,7 @@ float ParticleUtils::get_bounce_coefficient(){
 
 void ParticleUtils::set_wind_coefficient(float k2){
 	assert(k2 >= 0.0);
-	this->wind_coefficient = wind_coefficient;
+	wind_coefficient = k2;
 }
 
 float ParticleUtils::get_wind_coefficient(){
@@ -565,12 +590,14 @@ gmtl::Vec3f ParticleUtils::force(Particle * &p){
 			object_node tmp = attractor_stack->get_at(i);
 			gmtl::Vec3f d(tmp.s.mCenter[0]-pos[0], tmp.s.mCenter[1]-pos[1], tmp.s.mCenter[2]-pos[2]);
 			gmtl::normalize(d);
-			
+
 			r = dist(pos,tmp.s.mCenter);
-			forces += ((tmp.mass*p->get_mass()*d)/(r*r)) - (wind_coefficient*(p->get_velocity() - wind_velocity));
-			//forces += ((k1*p->get_mass()*d)/(r*r)) - (k2*(p->get_velocity() - wind_velocity));
+			forces += (tmp.mass*p->get_mass()*d)/(r*r);
 		}
 	}
+	// drag toward the wind velocity: applied once, whatever the number of attractors
+	// (the original single-attractor form was k1*m*d/r^2 - k2*(v - wind_velocity))
+	forces -= wind_coefficient*(p->get_velocity() - wind_velocity);
 
 	return forces;
 }

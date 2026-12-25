@@ -3,9 +3,12 @@
 #include "particle_utils.h"
 #include "object_thread.h"
 #include <csignal>
+#include <cstdlib>
+#include <cstring>
+#include <libgen.h>
 #include <iostream>
 
-#include <glui.h>
+#include <GL/glui.h>
 
 using namespace std;
 
@@ -15,7 +18,7 @@ GlutInterface 	* glut_interface;
 GluiTools	* glui_tools;
 bool use_threads = false;
 
-bool cmp(char * string1, char * string2);
+bool cmp(const char * string1, const char * string2);
 void show_usage();
 void parse_args(int argc, char **args);
 void signal_handler(int signal);
@@ -26,9 +29,9 @@ int main(int argc, char **args){
 	signal(SIGINT, signal_handler);	// register signal handler
 	signal(SIGTERM, signal_handler);// register signal handler
 	app_name = basename(args[0]);	// get the application name from argument
-	parse_args(argc, args);		// parse command line arguments
-
 	particle_system = new ParticleUtils();
+	parse_args(argc, args);		// parse command line arguments (sets window size on particle_system)
+
 	glut_interface = new GlutInterface(argc, args, particle_system);
 	glui_tools = new GluiTools(glut_interface);
 
@@ -49,13 +52,13 @@ int main(int argc, char **args){
 
 void do_setup(){
 	// set_packet(max_range, min_radius, delta_radius, min_mass, max_mass, min_sleep, max_sleep);
-	ObjectThread * attractor_thread = new ObjectThread(particle_system->get_attractor_stack(), "attractor_stack");
+	ObjectThread * attractor_thread = new ObjectThread(particle_system->get_attractor_stack(), particle_system->get_objects_mutex(), "attractor_stack");
 	attractor_thread->set_packet(particle_system->get_max_range(),1.0,5.0,1.0,14.0,1000000,1000000);
 
-	ObjectThread * emitter_thread = new ObjectThread(particle_system->get_emitter_stack(), "emitter_stack");
+	ObjectThread * emitter_thread = new ObjectThread(particle_system->get_emitter_stack(), particle_system->get_objects_mutex(), "emitter_stack");
 	emitter_thread->set_packet(particle_system->get_max_range(),0.0,0.0,0.0,0.0,2000000,2000000);
 
-	ObjectThread * sphere_thread = new ObjectThread(particle_system->get_sphere_stack(), "sphere_stack");
+	ObjectThread * sphere_thread = new ObjectThread(particle_system->get_sphere_stack(), particle_system->get_objects_mutex(), "sphere_stack");
 	sphere_thread->set_packet(particle_system->get_max_range(),2.0,6.0,0.0,0.0,5000000,1000000);
 
 	attractor_thread->start();
@@ -64,7 +67,7 @@ void do_setup(){
 }
 
 // compares two strings for equality, returns true if they are the same
-bool cmp(char * string1, char * string2){
+bool cmp(const char * string1, const char * string2){
 	if(strcmp(string1,string2) == 0)
 		return true;
 	else return false;
