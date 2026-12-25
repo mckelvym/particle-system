@@ -8,7 +8,9 @@
 #include <cassert>
 #include <cmath>
 #include <cstdlib>
+#include <cstring>
 #include <ctime>
+#include <string>
 
 using namespace std;
 
@@ -64,6 +66,8 @@ ParticleUtils::ParticleUtils(const int &num_particles, const int &window_width, 
 
 void ParticleUtils::set_defaults(){
 	pthread_mutex_init(&objects_mutex, NULL);
+	click_mode = 'a';
+	left_button_down = false;
 	attractor_stack = new ObjectStack();
 	emitter_stack = new ObjectStack();
 	sphere_stack = new ObjectStack();
@@ -128,7 +132,169 @@ void ParticleUtils::idle(){
 	glutPostRedisplay();
 }
 
+// Mouse commands, ported from the CMPS 415 version (sample.cpp: mouseFunc, keyboardFunc).
+// A key selects the click mode (see key()). A left click, or a drag with the left button,
+// does the command of the current mode. A right click moves the nearest emitter.
 void ParticleUtils::mouse(const int &button, const int &state, const int &x, const int &y){
+	if(button == GLUT_LEFT_BUTTON){
+		left_button_down = (state == GLUT_DOWN);
+		if(left_button_down)
+			apply_click_mode(x, y);
+	}
+	else if(button == GLUT_RIGHT_BUTTON && state == GLUT_DOWN){
+		pthread_mutex_lock(&objects_mutex);
+		move_nearest(emitter_stack, screen_to_world(x, y), 0.0, 0.0, "emitter");
+		pthread_mutex_unlock(&objects_mutex);
+	}
+}
+
+void ParticleUtils::motion(const int &x, const int &y){
+	if(left_button_down)
+		apply_click_mode(x, y);
+}
+
+void ParticleUtils::apply_click_mode(const int &x, const int &y){
+	const float attractor_radius_min = 0.1;	// limits from the CMPS 415 version
+	const float bounce_max = 2.0;
+	const float drag_max = 2.0;
+	const float attractor_mass_max = 15.0;
+	const float time_step_min = 0.01;
+	const float time_step_max = 3.0;
+	const float wind_max = 1.0;
+
+	gmtl::Point3f point = screen_to_world(x, y);
+
+	pthread_mutex_lock(&objects_mutex);
+	switch(click_mode){
+		case 'a':
+			move_nearest(attractor_stack, point, 3.0, 3.0, "attractor");
+			break;
+		case 'b':
+			resize_nearest(attractor_stack, point, attractor_radius_min, "attractor");
+			break;
+		case 'c':
+			bounce_coefficient = bounce_max * screen_fraction_y(y);
+			cout << "Restitution coefficient: " << bounce_coefficient << endl;
+			break;
+		case 'e':
+			move_nearest(emitter_stack, point, 0.0, 0.0, "emitter");
+			break;
+		case 'k':
+			wind_coefficient = drag_max * screen_fraction_y(y);
+			cout << "Drag coefficient: " << wind_coefficient << endl;
+			break;
+		case 'm':
+			// a negative mass pushes the particles away
+			if(attractor_stack->is_empty()){
+				cout << "No attractor. Press 'a' and click to add one.\n";
+			}
+			else{
+				object_node &a = attractor_stack->get_at(get_nearest(attractor_stack, point, false));
+				a.mass = attractor_mass_max * screen_fraction_x(x);
+				cout << "Attractor mass: " << a.mass << endl;
+			}
+			break;
+		case 'r':
+			resize_nearest(sphere_stack, point, 0.0, "sphere");
+			break;
+		case 's':
+			move_nearest(sphere_stack, point, 4.0, 0.0, "sphere");
+			break;
+		case 't':
+			time_step_delta = time_step_max * screen_fraction_y(y);
+			if(time_step_delta < time_step_min)
+				time_step_delta = time_step_min;
+			cout << "Time step: " << time_step_delta << endl;
+			break;
+		case 'w':
+			wind_velocity.set(wind_max * screen_fraction_x(x), wind_max * (2.0f*screen_fraction_y(y) - 1.0f), 0.0);
+			cout << "Wind velocity: " << wind_velocity[0] << ", " << wind_velocity[1] << endl;
+			break;
+	}
+	pthread_mutex_unlock(&objects_mutex);
+}
+
+void ParticleUtils::set_click_mode(char mode){
+	click_mode = mode;
+	string title = string("Particle System - click: ") + get_click_mode_name();
+	glutSetWindowTitle(title.c_str());
+	cout << "Click mode: " << get_click_mode_name() << endl;
+}
+
+const char* ParticleUtils::get_click_mode_name(){
+	switch(click_mode){
+		case 'a': return "move attractor";
+		case 'b': return "resize attractor";
+		case 'c': return "restitution coefficient";
+		case 'e': return "move emitter";
+		case 'k': return "drag coefficient";
+		case 'm': return "attractor mass";
+		case 'r': return "resize sphere";
+		case 's': return "move sphere";
+		case 't': return "time step";
+		case 'w': return "wind";
+	}
+	return "none";
+}
+
+// converts window coordinates (pixels, origin at the top left) to scene coordinates
+gmtl::Point3f ParticleUtils::screen_to_world(const int &x, const int &y){
+	return gmtl::Point3f(((2*max_range)/window_width)*(x - window_width/2.0f),
+		((-2*max_range)/window_height)*(y - window_height/2.0f), 0.0);
+}
+
+// -1 at the left edge of the window, 1 at the right edge
+float ParticleUtils::screen_fraction_x(const int &x){
+	float f = (2.0f*x - window_width) / window_width;
+	return f < -1.0f ? -1.0f : (f > 1.0f ? 1.0f : f);
+}
+
+// 0 at the bottom edge of the window, 1 at the top edge
+float ParticleUtils::screen_fraction_y(const int &y){
+	float f = (float)(window_height - y) / window_height;
+	return f < 0.0f ? 0.0f : (f > 1.0f ? 1.0f : f);
+}
+
+// index of the object nearest to point: nearest center, or nearest surface if to_surface.
+// The stack must not be empty.
+int ParticleUtils::get_nearest(ObjectStack * stack, const gmtl::Point3f &point, bool to_surface){
+	int nearest = 0;
+	float nearest_dist = 0.0;
+	for(int i = 0; i < stack->get_count(); i++){
+		gmtl::Spheref s = stack->get_sphere_at(i);
+		float d = dist(point, s.mCenter);
+		if(to_surface)
+			d = fabs(d - s.mRadius);
+		if(i == 0 || d < nearest_dist){
+			nearest = i;
+			nearest_dist = d;
+		}
+	}
+	return nearest;
+}
+
+// moves the nearest object to point; if the stack is empty, adds an object there
+void ParticleUtils::move_nearest(ObjectStack * stack, const gmtl::Point3f &point, float new_radius, float new_mass, const char * name){
+	if(stack->is_empty()){
+		stack->add(point[0], point[1], point[2], new_radius, new_mass);
+		cout << "New " << name << ": " << point[0] << ", " << point[1] << endl;
+		return;
+	}
+	stack->get_at(get_nearest(stack, point, false)).s.mCenter = point;
+	cout << "Moved " << name << ": " << point[0] << ", " << point[1] << endl;
+}
+
+// sets the radius of the object with the nearest surface to the distance from its center to point
+void ParticleUtils::resize_nearest(ObjectStack * stack, const gmtl::Point3f &point, float min_radius, const char * name){
+	if(stack->is_empty()){
+		cout << "No " << name << " to resize.\n";
+		return;
+	}
+	object_node &o = stack->get_at(get_nearest(stack, point, true));
+	o.s.mRadius = dist(point, o.s.mCenter);
+	if(o.s.mRadius < min_radius)
+		o.s.mRadius = min_radius;
+	cout << "Resized " << name << ": radius " << o.s.mRadius << endl;
 }
 
 void ParticleUtils::key(unsigned char key, const int &x, const int &y){	
@@ -149,6 +315,8 @@ void ParticleUtils::key(unsigned char key, const int &x, const int &y){
 		sphere_stack->add(rand()%((int)max_range*2) - 25, rand()%((int)max_range*2) - 25, 0, 4.0);
 		pthread_mutex_unlock(&objects_mutex);
 	}
+	else if(strchr("abcekmrstw", key) != NULL)
+		set_click_mode(key);
 }
 
 void ParticleUtils::reshape(const int &w, const int &h){
@@ -177,6 +345,8 @@ void ParticleUtils::resize(const int &num_particles){
 
 void ParticleUtils::initialize(int window_id){
 	this->window_id = window_id;
+	glutSetWindow(window_id);
+	set_click_mode(click_mode);	// show the click mode in the window title
 	pthread_mutex_lock(&objects_mutex);
 	if(emitter_stack->is_empty()){
 		emitter_stack->add(0,0,0);

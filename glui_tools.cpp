@@ -27,10 +27,12 @@ void GluiTools::initialize(int window_id, bool is_detached){
 }
 
 void GluiTools::register_callbacks(){
+	glutSetWindow(window_id);	// register the callbacks on the main window, not the GLUI window
 	glutDisplayFunc(glut_interface->display);
 	glutReshapeFunc(glut_interface->reshape);
 	glutKeyboardFunc(glut_interface->key);
 	glutMouseFunc(glut_interface->mouse);
+	glutMotionFunc(glut_interface->motion);
 	GLUI_Master.set_glutIdleFunc(glut_interface->idle);
 }
 

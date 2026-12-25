@@ -97,6 +97,27 @@ To start the program with the animation threads, type `./particle_system -t`.
 | `2` | Removes the oldest sphere |
 | `q` | Stops the program |
 
+### Mouse
+
+To change the scene, press a key to select a click mode. Then click in the window with the left mouse button. To do the command again and again, hold the left button and move the mouse. The window title shows the current click mode.
+
+| Key | Click mode | Effect of a left click |
+|---|---|---|
+| `a` | Move attractor | Moves the nearest attractor to the cursor. If there is no attractor, adds one. |
+| `b` | Resize attractor | Moves the surface of the nearest attractor to the cursor. |
+| `m` | Attractor mass | Sets the mass of the nearest attractor, from −15 (left edge) to 15 (right edge). A negative mass pushes the particles away. |
+| `e` | Move emitter | Moves the nearest emitter to the cursor. |
+| `s` | Move sphere | Moves the nearest sphere to the cursor. If there is no sphere, adds one. |
+| `r` | Resize sphere | Moves the surface of the nearest sphere to the cursor. |
+| `c` | Restitution coefficient | Sets the coefficient, from 0 (bottom edge) to 2 (top edge). |
+| `k` | Drag coefficient | Sets the coefficient, from 0 (bottom edge) to 2 (top edge). |
+| `t` | Time step | Sets the time step, from 0.01 (bottom edge) to 3 (top edge). |
+| `w` | Wind | Sets the wind velocity. The center of the window is no wind. Each edge is a speed of 1. |
+
+A right click moves the nearest emitter to the cursor, in all click modes. The default click mode is `a`.
+
+### Threads
+
 With `-t`, the program starts three threads: one each for the attractors, the emitters, and the spheres. Each thread removes the oldest object in its list. Then it adds an object with a random position, radius, and mass, and waits:
 
 - Attractors: 1 to 2 seconds
@@ -105,9 +126,9 @@ With `-t`, the program starts three threads: one each for the attractors, the em
 
 ## Known limitations
 
-- The mouse does not do anything. The mouse commands of the CMPS 415 version are not in the rewrite. Refer to [todo.txt](todo.txt).
 - The GLUI control panel has only one line of example text and a Quit button.
-- Without `-t`, the scene has no attractors and no spheres at the start. Only the drag force acts on the particles. They slow down and move with the wind.
+- Without `-t`, the scene has no attractors and no spheres at the start. Only the drag force acts on the particles. To add an attractor or a sphere, use the mouse.
+- With `-t`, the threads replace the objects at intervals. The threads also replace the objects that you move or resize with the mouse.
 - All particles have the same colors. The CMPS 415 version sets the color from the speed.
 - The rewrite does not have the Bezier-curve animation of the CMPS 415 version (`params.txt`).
 

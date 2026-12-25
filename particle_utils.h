@@ -22,6 +22,7 @@ class ParticleUtils{
 		void		display();
 		void		idle();
 		void		mouse(const int &button, const int &state, const int &x, const int &y);
+		void		motion(const int &x, const int &y);
 		void		key(unsigned char key, const int &x, const int &y);
 		void		reshape(const int &w, const int &h);
 		void		resize(const int &num_particles);
@@ -86,6 +87,15 @@ class ParticleUtils{
 		float 		dist(const gmtl::Point3f &point1, const gmtl::Point3f &point2);
 		int		get_new_emitter();
 		float		fastgauss(const float &mean, const float &std);
+		void		apply_click_mode(const int &x, const int &y);
+		void		set_click_mode(char mode);
+		const char*	get_click_mode_name();
+		gmtl::Point3f	screen_to_world(const int &x, const int &y);
+		float		screen_fraction_x(const int &x);
+		float		screen_fraction_y(const int &y);
+		int		get_nearest(ObjectStack * stack, const gmtl::Point3f &point, bool to_surface);
+		void		move_nearest(ObjectStack * stack, const gmtl::Point3f &point, float new_radius, float new_mass, const char * name);
+		void		resize_nearest(ObjectStack * stack, const gmtl::Point3f &point, float min_radius, const char * name);
 		/*** 	Private Data Members	***/
 		
 		Particle 	**particle_array;
@@ -115,6 +125,8 @@ class ParticleUtils{
 		gmtl::Point3f	attractor_color;
 		gmtl::Point3f	sphere_color;
 		pthread_mutex_t	objects_mutex;	// guards the three object stacks against the animation threads
+		char		click_mode;	// the command that a left click does (see key())
+		bool		left_button_down;
 };
 
 #endif
