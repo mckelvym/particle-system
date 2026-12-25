@@ -24,7 +24,7 @@ The rewrite divides the program into classes. It adds a GLUI control panel and t
 | [bezier_path.h](bezier_path.h), [bezier_path.cpp](bezier_path.cpp) | The keyframes and curves of the Bezier animation |
 | [params.txt](params.txt) | The keyframes of the CMPS 415 version |
 | [glut_interface.h](glut_interface.h), [glut_interface.cpp](glut_interface.cpp) | The GLUT window and callbacks |
-| [glui_tools.h](glui_tools.h), [glui_tools.cpp](glui_tools.cpp) | The GLUI control panel |
+| [glui_tools.h](glui_tools.h), [glui_tools.cpp](glui_tools.cpp) | The GLUI control panel, which shows the keys and click modes |
 | [makefile](makefile) | The build for macOS and Linux |
 
 ## Status
@@ -81,7 +81,7 @@ On Linux:
 
 ## Run the program
 
-To start the program with the animation threads, type `./particle_system -t`.
+To start the program with the animation threads, type `./particle_system -t`. The program opens two windows: the scene and a control panel. The control panel shows the keys and click modes below.
 
 | Option | Effect |
 |---|---|
@@ -145,7 +145,7 @@ With `-t`, the program starts three threads: one each for the attractors, the em
 
 ## Known limitations
 
-- The GLUI control panel has only one line of example text and a Quit button.
+- The control panel shows the keys and click modes. It has no controls other than the Quit button.
 - Without `-t`, the scene has no attractors and no spheres at the start. Only the drag force acts on the particles. To add an attractor or a sphere, use the mouse.
 - With `-t`, the threads replace the objects at intervals. The threads also replace the objects that you move or resize with the mouse.
 - The view does not rotate around the origin.

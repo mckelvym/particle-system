@@ -40,9 +40,63 @@ void GluiTools::start(){
 	glutMainLoop(); 		// start main glut event loop
 }
 
+// one line of the usage text in the control panel
+struct UsageLine{
+	const char *key;
+	const char *effect;
+};
+
+static const UsageLine key_lines[] = {
+	{"p", "Pause or continue the simulation"},
+	{"o", "Show or hide the spheres and attractors"},
+	{"3", "Add a sphere at a random position"},
+	{"2", "Remove the oldest sphere"},
+	{"B", "Start or stop the Bezier animation"},
+	{"P", "Show or hide the Bezier keyframes and curves"},
+	{"q", "Quit"},
+};
+
+static const UsageLine click_lines[] = {
+	{"a", "Move attractor (adds one if there is none)"},
+	{"b", "Resize attractor"},
+	{"m", "Attractor mass: left -15 to right 15"},
+	{"e", "Move emitter"},
+	{"s", "Move sphere (adds one if there is none)"},
+	{"r", "Resize sphere"},
+	{"c", "Restitution: bottom 0 to top 2"},
+	{"k", "Drag: bottom 0 to top 2"},
+	{"t", "Time step: bottom 0.01 to top 3"},
+	{"T", "Animation speed: bottom 0 to top 2x"},
+	{"w", "Wind: no wind at the center"},
+	{"Right", "Move emitter (in all modes)"},
+};
+
+static const UsageLine option_lines[] = {
+	{"-t", "Start the threads that move the objects"},
+	{"-b FILE", "Start the Bezier animation with FILE"},
+	{"-w N", "Window width"},
+	{"-h N", "Window height"},
+};
+
+// adds a rollout with the keys in one column and the effects in a second column
+static void add_usage(GLUI *glui, const char *title, const char *note, const UsageLine *lines, int count, bool open){
+	GLUI_Rollout *rollout = glui->add_rollout(title, open);
+	if(note != NULL)
+		glui->add_statictext_to_panel(rollout, note);
+	GLUI_Panel *table = glui->add_panel_to_panel(rollout, "", GLUI_PANEL_NONE);
+	for(int i = 0; i < count; i++)
+		glui->add_statictext_to_panel(table, lines[i].key);
+	glui->add_column_to_panel(table, false);
+	for(int i = 0; i < count; i++)
+		glui->add_statictext_to_panel(table, lines[i].effect);
+}
+
+#define COUNT(array) ((int)(sizeof(array)/sizeof(array[0])))
+
 void GluiTools::add_elements(){
-	glui->add_statictext("Example Text");
-	//glui->add_button("Animate",0,(GLUI_Update_CB)animate);
+	add_usage(glui, "Keys", NULL, key_lines, COUNT(key_lines), true);
+	add_usage(glui, "Click modes", "Press a key, then click or drag in the window.", click_lines, COUNT(click_lines), true);
+	add_usage(glui, "Command line", NULL, option_lines, COUNT(option_lines), false);
 	glui->add_button("Quit",0,(GLUI_Update_CB)exit);
 }
 
