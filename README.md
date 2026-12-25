@@ -10,7 +10,7 @@ The figure shows the program on macOS with the animation threads (`-t`). The par
 
 ## Context
 
-The rewrite starts from [Assignment #5](https://github.com/mckelvym/computer-graphics-cmps415/tree/main/assignment5) of CMPS 415. That assignment is a particle system in one file. [sample.cpp](sample.cpp) and [makefile_old](makefile_old) are copies of its `assignment5.cpp` and `makefile`.
+The rewrite starts from [Assignment #5](https://github.com/mckelvym/computer-graphics-cmps415/tree/main/assignment5) of CMPS 415. That assignment is a particle system in one file. The first commit of this repository has copies of its `assignment5.cpp` (as `sample.cpp`) and `makefile` (as `makefile_old`).
 
 The rewrite divides the program into classes. It adds a GLUI control panel and threads that move the objects in the scene.
 
@@ -26,7 +26,6 @@ The rewrite divides the program into classes. It adds a GLUI control panel and t
 | [glut_interface.h](glut_interface.h), [glut_interface.cpp](glut_interface.cpp) | The GLUT window and callbacks |
 | [glui_tools.h](glui_tools.h), [glui_tools.cpp](glui_tools.cpp) | The GLUI control panel |
 | [makefile](makefile) | The build for macOS and Linux |
-| [sample.cpp](sample.cpp), [makefile_old](makefile_old) | The CMPS 415 assignment (reference only) |
 
 ## Status
 
@@ -154,4 +153,4 @@ With `-t`, the program starts three threads: one each for the attractors, the em
 
 ## Credits
 
-Christoph Borst wrote the pseudo-Gaussian random number generator, from an original by Donald H. House. It is `fastgauss` in [particle_utils.cpp](particle_utils.cpp) and in [sample.cpp](sample.cpp).
+Christoph Borst wrote the pseudo-Gaussian random number generator, from an original by Donald H. House. It is `fastgauss` in [particle_utils.cpp](particle_utils.cpp).

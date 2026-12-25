@@ -138,7 +138,7 @@ void ParticleUtils::idle(){
 	glutPostRedisplay();
 }
 
-// Mouse commands, ported from the CMPS 415 version (sample.cpp: mouseFunc, keyboardFunc).
+// Mouse commands, ported from the CMPS 415 version (mouseFunc and keyboardFunc in assignment5.cpp).
 // A key selects the click mode (see key()). A left click, or a drag with the left button,
 // does the command of the current mode. A right click moves the nearest emitter.
 void ParticleUtils::mouse(const int &button, const int &state, const int &x, const int &y){
