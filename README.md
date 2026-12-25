@@ -4,9 +4,9 @@
 
 This program is a particle system in C++ with OpenGL, GLUT and GLUI. It is a class-based rewrite of an assignment from Computer Graphics (CMPS 415).
 
-![The particle system on macOS: particles (white and blue lines), an attractor (red), and a sphere (green)](doc/example.png)
+![The particle system on macOS: the control panel, and the scene with particles, an attractor (red), and a sphere (green)](doc/example.png)
 
-The figure shows the program on macOS with the animation threads (`-t`). The particles are blue lines with white fronts when they are fast. The attractor is red and the sphere is green.
+The figure shows the program on macOS. The control panel on the left shows the keys and click modes. In the scene on the right, the particles are blue lines with white fronts when they are fast. The attractor is red and the sphere is green.
 
 ## Context
 
