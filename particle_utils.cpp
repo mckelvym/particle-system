@@ -72,6 +72,9 @@ void ParticleUtils::set_defaults(){
 	use_bezier = false;
 	show_bezier = false;
 	bezier_position = 0.0;
+	view_yaw = 0.0;
+	view_pitch = 0.0;
+	have_view = false;
 	bezier_speed = 0.02;		// t_inc of the CMPS 415 version: 50 updates for each segment
 	attractor_stack = new ObjectStack();
 	emitter_stack = new ObjectStack();
@@ -119,6 +122,13 @@ void ParticleUtils::display(){
 	glMatrixMode(GL_MODELVIEW);
 	glLoadIdentity();  
 	gluLookAt(0.0, 0.0, max_range, 0.0, 0.0, 0.0, 0.0, max_range, 0.0);
+	// orbit the camera around the origin: turn the scene the opposite way
+	glRotatef(view_pitch, 1, 0, 0);
+	glRotatef(view_yaw, 0, 1, 0);
+	glGetDoublev(GL_MODELVIEW_MATRIX, view_modelview);
+	glGetDoublev(GL_PROJECTION_MATRIX, view_projection);
+	glGetIntegerv(GL_VIEWPORT, view_viewport);
+	have_view = true;
 	pthread_mutex_lock(&objects_mutex);
 	draw();
 	pthread_mutex_unlock(&objects_mutex);   
@@ -148,8 +158,13 @@ void ParticleUtils::mouse(const int &button, const int &state, const int &x, con
 			apply_click_mode(x, y);
 	}
 	else if(button == GLUT_RIGHT_BUTTON && state == GLUT_DOWN){
+		gmtl::Point3f point;
+		if(!screen_to_world(x, y, point)){
+			cout << "The view is edge-on to the plane z = 0. Turn the view to click on it.\n";
+			return;
+		}
 		pthread_mutex_lock(&objects_mutex);
-		move_nearest(emitter_stack, screen_to_world(x, y), 0.0, 0.0, "emitter");
+		move_nearest(emitter_stack, point, 0.0, 0.0, "emitter");
 		pthread_mutex_unlock(&objects_mutex);
 	}
 }
@@ -169,7 +184,12 @@ void ParticleUtils::apply_click_mode(const int &x, const int &y){
 	const float wind_max = 1.0;
 	const float bezier_speed_max = 0.04;	// twice the default speed
 
-	gmtl::Point3f point = screen_to_world(x, y);
+	// the commands that use a position put it on the plane z = 0 under the cursor
+	gmtl::Point3f point;
+	if(strchr("abers", click_mode) != NULL && !screen_to_world(x, y, point)){
+		cout << "The view is edge-on to the plane z = 0. Turn the view to click on it.\n";
+		return;
+	}
 
 	pthread_mutex_lock(&objects_mutex);
 	switch(click_mode){
@@ -249,10 +269,26 @@ const char* ParticleUtils::get_click_mode_name(){
 	return "none";
 }
 
-// converts window coordinates (pixels, origin at the top left) to scene coordinates
-gmtl::Point3f ParticleUtils::screen_to_world(const int &x, const int &y){
-	return gmtl::Point3f(((2*max_range)/window_width)*(x - window_width/2.0f),
-		((-2*max_range)/window_height)*(y - window_height/2.0f), 0.0);
+// converts window coordinates (origin at the top left) to the point on the plane z = 0 under
+// the cursor. Returns false if the view is edge-on to the plane.
+bool ParticleUtils::screen_to_world(const int &x, const int &y, gmtl::Point3f &point){
+	if(!have_view){
+		point.set(((2*max_range)/window_width)*(x - window_width/2.0f),
+			((-2*max_range)/window_height)*(y - window_height/2.0f), 0.0);
+		return true;
+	}
+	// window coordinates to viewport coordinates (origin at the bottom left)
+	double vx = view_viewport[0] + x * (double)view_viewport[2] / window_width;
+	double vy = view_viewport[1] + view_viewport[3] - y * (double)view_viewport[3] / window_height;
+	double near_p[3], far_p[3];
+	gluUnProject(vx, vy, 0.0, view_modelview, view_projection, view_viewport, &near_p[0], &near_p[1], &near_p[2]);
+	gluUnProject(vx, vy, 1.0, view_modelview, view_projection, view_viewport, &far_p[0], &far_p[1], &far_p[2]);
+	double dz = far_p[2] - near_p[2];
+	if(fabs(dz) < 1e-6 * max_range)
+		return false;
+	double t = -near_p[2] / dz;
+	point.set(near_p[0] + t*(far_p[0] - near_p[0]), near_p[1] + t*(far_p[1] - near_p[1]), 0.0);
+	return true;
 }
 
 // -1 at the left edge of the window, 1 at the right edge
@@ -335,8 +371,33 @@ void ParticleUtils::key(unsigned char key, const int &x, const int &y){
 	}
 	else if(key == 'P')
 		show_bezier = !show_bezier;
+	else if(key == 'x')
+		draw_orientation = !draw_orientation;
+	else if(key == '0'){
+		view_yaw = 0.0;
+		view_pitch = 0.0;
+	}
 	else if(key != 0 && strchr("abcekmrstTw", key) != NULL)
 		set_click_mode(key);
+}
+
+// the arrow keys orbit the camera around the origin
+void ParticleUtils::special_key(int key, const int &x, const int &y){
+	const float step = 5.0;	// degrees
+	if(key == GLUT_KEY_LEFT)
+		view_yaw += step;
+	else if(key == GLUT_KEY_RIGHT)
+		view_yaw -= step;
+	else if(key == GLUT_KEY_UP)
+		view_pitch += step;
+	else if(key == GLUT_KEY_DOWN)
+		view_pitch -= step;
+	else
+		return;
+	if(view_yaw >= 360.0f) view_yaw -= 360.0f;
+	if(view_yaw < 0.0f) view_yaw += 360.0f;
+	if(view_pitch > 90.0f) view_pitch = 90.0f;
+	if(view_pitch < -90.0f) view_pitch = -90.0f;
 }
 
 void ParticleUtils::reshape(const int &w, const int &h){
@@ -729,15 +790,15 @@ void ParticleUtils::draw(){
 		glBegin (GL_LINES);
 	                glColor3f (0.0, 0.0, 1.0); // blue                                      
 	                glVertex3f (0, 0, 0);
-	                glVertex3f (0, 0, 5); // z axis                                       
+	                glVertex3f (0, 0, 10); // z axis                                       
 
 	                glColor3f (0.0, 1.0, 0.0); // green                                     
 	                glVertex3f (0, 0, 0);
-	                glVertex3f (0, 5, 0); // y axis                                       
+	                glVertex3f (0, 10, 0); // y axis                                       
 
 	                glColor3f (1.0, 0.0, 0.0); // red                                       
 	                glVertex3f (0, 0, 0);
-	                glVertex3f (5, 0, 0); // x axis                                       
+	                glVertex3f (10, 0, 0); // x axis                                       
 	        glEnd ();
 	}
 }

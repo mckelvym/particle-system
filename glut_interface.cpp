@@ -41,6 +41,7 @@ void GlutInterface::register_callbacks(){
 		glutDisplayFunc(display);
 		glutReshapeFunc(reshape);
 		glutKeyboardFunc(key);
+		glutSpecialFunc(special);
 		glutMouseFunc(mouse);
 		glutMotionFunc(motion);
 		glutIdleFunc(idle);
@@ -87,6 +88,10 @@ void GlutInterface::motion(int x, int y){
 
 void GlutInterface::key(unsigned char key, int x, int y){
 	p_system->key(key,x,y);
+}
+
+void GlutInterface::special(int key, int x, int y){
+	p_system->special_key(key, x, y);
 }
 
 void GlutInterface::idle(){

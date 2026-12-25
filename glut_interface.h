@@ -25,6 +25,7 @@ class GlutInterface{
 		static void	mouse(int button, int state, int x, int y);
 		static void	motion(int x, int y);
 		static void	key(unsigned char key, int x, int y);
+		static void	special(int key, int x, int y);
 		static void	idle();
 		
 		/*** 	Private Data Members	***/

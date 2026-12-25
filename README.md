@@ -55,7 +55,7 @@ The program has 2000 particles. Each new particle gets a random direction, speed
 - It goes into an attractor.
 - It goes too far from the origin.
 
-Each particle is a line from its position back along its velocity. The back of the line is blue. The front changes from blue to white as the speed increases, and is white at a speed of 1 or more. Spheres are green and attractors are red. The view is orthographic and shows −25 to 25 on the x and y axes.
+Each particle is a line from its position back along its velocity. The back of the line is blue. The front changes from blue to white as the speed increases, and is white at a speed of 1 or more. Spheres are green and attractors are red. The view is orthographic. At the start, the camera looks along the z axis and shows −25 to 25 on the x and y axes. The objects and particles also move in z. To see their depth, use the arrow keys to orbit the camera.
 
 ## Build the program
 
@@ -99,6 +99,9 @@ To start the program with the animation threads, type `./particle_system -t`. Th
 | `2` | Removes the oldest sphere |
 | `B` | Starts or stops the Bezier animation |
 | `P` | Shows or hides the keyframes and curves of the Bezier animation |
+| Arrow keys | Orbits the camera around the origin |
+| `0` | Resets the camera |
+| `x` | Shows or hides the axis lines: x is red, y is green, and z is blue |
 | `q` | Stops the program |
 
 ### Mouse
@@ -120,6 +123,8 @@ To change the scene, press a key to select a click mode. Then click in the windo
 | `w` | Wind | Sets the wind velocity. The center of the window is no wind. Each edge is a speed of 1. |
 
 A right click moves the nearest emitter to the cursor, in all click modes. The default click mode is `a`.
+
+The commands that move or resize an object use the point on the plane z = 0 under the cursor. If you orbit the camera to an edge-on view of this plane, these commands do not work.
 
 ### Bezier animation
 
@@ -148,7 +153,6 @@ With `-t`, the program starts three threads: one each for the attractors, the em
 - The control panel shows the keys and click modes. It has no controls other than the Quit button.
 - Without `-t`, the scene has no attractors and no spheres at the start. Only the drag force acts on the particles. To add an attractor or a sphere, use the mouse.
 - With `-t`, the threads replace the objects at intervals. The threads also replace the objects that you move or resize with the mouse.
-- The view does not rotate around the origin.
 - When the Bezier animation is on, it sets the position of the newest emitter and attractor at each step. The mouse and the threads cannot move these two objects.
 
 ## Credits

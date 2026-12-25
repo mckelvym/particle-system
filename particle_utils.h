@@ -26,6 +26,7 @@ class ParticleUtils{
 		void		mouse(const int &button, const int &state, const int &x, const int &y);
 		void		motion(const int &x, const int &y);
 		void		key(unsigned char key, const int &x, const int &y);
+		void		special_key(int key, const int &x, const int &y);
 		void		reshape(const int &w, const int &h);
 		void		resize(const int &num_particles);
 		void		initialize(int window_id);
@@ -97,7 +98,7 @@ class ParticleUtils{
 		void		apply_click_mode(const int &x, const int &y);
 		void		set_click_mode(char mode);
 		const char*	get_click_mode_name();
-		gmtl::Point3f	screen_to_world(const int &x, const int &y);
+		bool		screen_to_world(const int &x, const int &y, gmtl::Point3f &point);
 		float		screen_fraction_x(const int &x);
 		float		screen_fraction_y(const int &y);
 		int		get_nearest(ObjectStack * stack, const gmtl::Point3f &point, bool to_surface);
@@ -141,6 +142,12 @@ class ParticleUtils{
 		bool		show_bezier;		// draw the keyframes and the curve
 		float		bezier_position;	// position on the curve (see BezierPath)
 		float		bezier_speed;		// increase of bezier_position for each update
+		float		view_yaw;		// camera orbit around the y axis, degrees (arrow keys)
+		float		view_pitch;		// camera orbit around the x axis, degrees, -90 to 90
+		bool		have_view;		// view_* matrices are set (after the first display())
+		double		view_modelview[16];	// matrices of the last display(), for screen_to_world()
+		double		view_projection[16];
+		int		view_viewport[4];
 };
 
 #endif

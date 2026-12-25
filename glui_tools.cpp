@@ -31,6 +31,7 @@ void GluiTools::register_callbacks(){
 	glutDisplayFunc(glut_interface->display);
 	glutReshapeFunc(glut_interface->reshape);
 	glutKeyboardFunc(glut_interface->key);
+	glutSpecialFunc(glut_interface->special);
 	glutMouseFunc(glut_interface->mouse);
 	glutMotionFunc(glut_interface->motion);
 	GLUI_Master.set_glutIdleFunc(glut_interface->idle);
@@ -53,6 +54,9 @@ static const UsageLine key_lines[] = {
 	{"2", "Remove the oldest sphere"},
 	{"B", "Start or stop the Bezier animation"},
 	{"P", "Show or hide the Bezier keyframes and curves"},
+	{"Arrows", "Orbit the camera around the origin"},
+	{"0", "Reset the camera"},
+	{"x", "Show or hide the axis lines"},
 	{"q", "Quit"},
 };
 
