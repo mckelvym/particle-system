@@ -122,6 +122,7 @@ class ParticleUtils{
 		bool		draw_objects;	
 		gmtl::Point3f	particle_color_front;
 		gmtl::Point3f	particle_color_back;
+		float		color_speed;	// a particle at this speed or faster has the front color
 		gmtl::Point3f	attractor_color;
 		gmtl::Point3f	sphere_color;
 		pthread_mutex_t	objects_mutex;	// guards the three object stacks against the animation threads

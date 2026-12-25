@@ -97,6 +97,7 @@ void ParticleUtils::set_defaults(){
 	particle_color_back[0] = 0.5;
 	particle_color_back[1] = 0.5;
 	particle_color_back[2] = 1.0;
+	color_speed = 1.0;	// about the 90th percentile of particle speed with one attractor
 	sphere_color[0] = 0.0;
 	sphere_color[1] = 1.0;
 	sphere_color[2] = 0.0;
@@ -580,15 +581,18 @@ void ParticleUtils::toggle_objects(){
 }
 
 void ParticleUtils::draw(){
-	Particle * p;
 	// draw lines for the particles   
 	glBegin(GL_LINES);
 	for(int i = 0; i < particle_count; i++){
-		p = get_particle(i);       
-		float color = particle_array[i]->get_x_vel() + particle_array[i]->get_y_vel() + particle_array[i]->get_z_vel();
-        
+		// the faster the particle, the nearer the front color is to particle_color_front (white);
+		// slow particles are all particle_color_back (blue)
+		float f = gmtl::length(particle_array[i]->get_velocity()) / color_speed;
+		if(f > 1.0f)
+			f = 1.0f;
+		gmtl::Point3f front = particle_color_back + f*(particle_color_front - particle_color_back);
+
 		// "forward" portion of particle
-		glColor3f(particle_color_front[0], particle_color_front[1], particle_color_front[2]);
+		glColor3f(front[0], front[1], front[2]);
 		glVertex3f(particle_array[i]->get_x_pos(), particle_array[i]->get_y_pos(), particle_array[i]->get_z_pos());
 		
 		// tail portion

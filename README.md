@@ -6,7 +6,7 @@ This program is a particle system in C++ with OpenGL, GLUT and GLUI. It is a cla
 
 ![The particle system on macOS: particles (white and blue lines), an attractor (red), and a sphere (green)](doc/example.png)
 
-The figure shows the program on macOS with the animation threads (`-t`). The particles are white and blue lines. The attractor is red and the sphere is green.
+The figure shows the program on macOS with the animation threads (`-t`). The particles are blue lines with white fronts when they are fast. The attractor is red and the sphere is green.
 
 ## Context
 
@@ -54,7 +54,7 @@ The program has 2000 particles. Each new particle gets a random direction, speed
 - It goes into an attractor.
 - It goes too far from the origin.
 
-Each particle is a line from its position back along its velocity. The line is white at the front and blue at the back. Spheres are green and attractors are red. The view is orthographic and shows −25 to 25 on the x and y axes.
+Each particle is a line from its position back along its velocity. The back of the line is blue. The front changes from blue to white as the speed increases, and is white at a speed of 1 or more. Spheres are green and attractors are red. The view is orthographic and shows −25 to 25 on the x and y axes.
 
 ## Build the program
 
@@ -129,7 +129,6 @@ With `-t`, the program starts three threads: one each for the attractors, the em
 - The GLUI control panel has only one line of example text and a Quit button.
 - Without `-t`, the scene has no attractors and no spheres at the start. Only the drag force acts on the particles. To add an attractor or a sphere, use the mouse.
 - With `-t`, the threads replace the objects at intervals. The threads also replace the objects that you move or resize with the mouse.
-- All particles have the same colors. The CMPS 415 version sets the color from the speed.
 - The rewrite does not have the Bezier-curve animation of the CMPS 415 version (`params.txt`).
 
 ## Credits
