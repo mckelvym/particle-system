@@ -3,6 +3,8 @@
 
 #include "object_stack.h"
 #include "particle.h"
+#include "bezier_path.h"
+#include <string>
 #include <gmtl/Vec.h>
 #include <gmtl/VecOps.h>
 #include <gmtl/Point.h>
@@ -72,6 +74,9 @@ class ParticleUtils{
 		void		set_sphere_color(const gmtl::Point3f &c);
 		
 		pthread_mutex_t*	get_objects_mutex();
+		void		set_bezier_file(const char * filename);
+		bool		start_bezier();
+		void		stop_bezier();
 
 		void		update();
 		
@@ -79,6 +84,8 @@ class ParticleUtils{
 		/***	Private Methods		***/
 		
 		void		set_defaults();
+		void		update_bezier();
+		void		draw_bezier();
 		void		draw();
 		void 		initialize(Particle * &particle);
 		void 		update(Particle * &particle);
@@ -128,6 +135,12 @@ class ParticleUtils{
 		pthread_mutex_t	objects_mutex;	// guards the three object stacks against the animation threads
 		char		click_mode;	// the command that a left click does (see key())
 		bool		left_button_down;
+		BezierPath	bezier;			// keyframes for the Bezier animation (see params.txt)
+		std::string	bezier_file;
+		bool		use_bezier;		// move the newest emitter and attractor on the curve
+		bool		show_bezier;		// draw the keyframes and the curve
+		float		bezier_position;	// position on the curve (see BezierPath)
+		float		bezier_speed;		// increase of bezier_position for each update
 };
 
 #endif

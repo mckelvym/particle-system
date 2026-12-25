@@ -68,6 +68,11 @@ void ParticleUtils::set_defaults(){
 	pthread_mutex_init(&objects_mutex, NULL);
 	click_mode = 'a';
 	left_button_down = false;
+	bezier_file = "params.txt";
+	use_bezier = false;
+	show_bezier = false;
+	bezier_position = 0.0;
+	bezier_speed = 0.02;		// t_inc of the CMPS 415 version: 50 updates for each segment
 	attractor_stack = new ObjectStack();
 	emitter_stack = new ObjectStack();
 	sphere_stack = new ObjectStack();
@@ -162,6 +167,7 @@ void ParticleUtils::apply_click_mode(const int &x, const int &y){
 	const float time_step_min = 0.01;
 	const float time_step_max = 3.0;
 	const float wind_max = 1.0;
+	const float bezier_speed_max = 0.04;	// twice the default speed
 
 	gmtl::Point3f point = screen_to_world(x, y);
 
@@ -207,6 +213,10 @@ void ParticleUtils::apply_click_mode(const int &x, const int &y){
 				time_step_delta = time_step_min;
 			cout << "Time step: " << time_step_delta << endl;
 			break;
+		case 'T':
+			bezier_speed = bezier_speed_max * screen_fraction_y(y);
+			cout << "Animation speed: " << bezier_speed << endl;
+			break;
 		case 'w':
 			wind_velocity.set(wind_max * screen_fraction_x(x), wind_max * (2.0f*screen_fraction_y(y) - 1.0f), 0.0);
 			cout << "Wind velocity: " << wind_velocity[0] << ", " << wind_velocity[1] << endl;
@@ -233,6 +243,7 @@ const char* ParticleUtils::get_click_mode_name(){
 		case 'r': return "resize sphere";
 		case 's': return "move sphere";
 		case 't': return "time step";
+		case 'T': return "animation speed";
 		case 'w': return "wind";
 	}
 	return "none";
@@ -316,7 +327,15 @@ void ParticleUtils::key(unsigned char key, const int &x, const int &y){
 		sphere_stack->add(rand()%((int)max_range*2) - 25, rand()%((int)max_range*2) - 25, 0, 4.0);
 		pthread_mutex_unlock(&objects_mutex);
 	}
-	else if(strchr("abcekmrstw", key) != NULL)
+	else if(key == 'B'){
+		if(use_bezier)
+			stop_bezier();
+		else
+			start_bezier();
+	}
+	else if(key == 'P')
+		show_bezier = !show_bezier;
+	else if(key != 0 && strchr("abcekmrstTw", key) != NULL)
 		set_click_mode(key);
 }
 
@@ -359,9 +378,84 @@ void ParticleUtils::initialize(int window_id){
 }
 
 void ParticleUtils::update(){
+	if(use_bezier)
+		update_bezier();
+
 	// move the simulation ahead one step
 	for(int i = 0; i < particle_count; i++){
 	        update(particle_array[i]);     
+	}
+}
+
+void ParticleUtils::set_bezier_file(const char * filename){
+	bezier_file = filename;
+}
+
+// starts the Bezier animation. Reads the keyframes from bezier_file the first time.
+bool ParticleUtils::start_bezier(){
+	if(!bezier.is_loaded()){
+		string error;
+		if(!bezier.load(bezier_file.c_str(), error)){
+			cerr << "[Error] Bezier animation: " << error << endl;
+			return false;
+		}
+		cout << "Read " << bezier.get_count() << " keyframes from " << bezier_file << endl;
+	}
+	use_bezier = true;
+	cout << "Bezier animation: on\n";
+	return true;
+}
+
+void ParticleUtils::stop_bezier(){
+	use_bezier = false;
+	cout << "Bezier animation: off\n";
+}
+
+// moves the newest emitter and the newest attractor along the curve, and sets the mass of
+// the attractor. Adds an attractor if there is none. The caller holds objects_mutex.
+void ParticleUtils::update_bezier(){
+	if(emitter_stack->is_empty())
+		emitter_stack->add(0, 0, 0);
+	if(attractor_stack->is_empty())
+		attractor_stack->add(0, 0, 0, 3.0, 0.0);	// radius of the CMPS 415 attractor
+
+	emitter_stack->get_at(0).s.mCenter = bezier.get_emitter(bezier_position);
+	object_node &attractor = attractor_stack->get_at(0);
+	attractor.s.mCenter = bezier.get_attractor(bezier_position);
+	attractor.mass = bezier.get_mass(bezier_position);
+
+	bezier_position += bezier_speed;
+	if(bezier_position >= bezier.get_count())
+		bezier_position -= bezier.get_count();
+}
+
+// draws the keyframes (emitter: yellow, attractor: red) and the curves (gray)
+void ParticleUtils::draw_bezier(){
+	if(!bezier.is_loaded())
+		return;
+	for(int i = 0; i < bezier.get_count(); i++){
+		gmtl::Point3f e = bezier.get_emitter_keyframe(i);
+		gmtl::Point3f a = bezier.get_attractor_keyframe(i);
+		glColor3f(1.0, 1.0, 0.0);
+		glPushMatrix();
+		glTranslatef(e[0], e[1], e[2]);
+		glutSolidSphere(0.4, 10, 10);
+		glPopMatrix();
+		glColor3f(attractor_color[0], attractor_color[1], attractor_color[2]);
+		glPushMatrix();
+		glTranslatef(a[0], a[1], a[2]);
+		glutSolidSphere(0.4, 10, 10);
+		glPopMatrix();
+	}
+	const int steps = 20;	// line segments for each curve segment
+	glColor3f(0.5, 0.5, 0.5);
+	for(int curve = 0; curve < 2; curve++){
+		glBegin(GL_LINE_LOOP);
+		for(int i = 0; i < bezier.get_count()*steps; i++){
+			gmtl::Point3f p = (curve == 0) ? bezier.get_emitter(i/(float)steps) : bezier.get_attractor(i/(float)steps);
+			glVertex3f(p[0], p[1], p[2]);
+		}
+		glEnd();
 	}
 }
 
@@ -628,6 +722,9 @@ void ParticleUtils::draw(){
    		}
   	}  	
 	
+	if(show_bezier)
+		draw_bezier();
+
 	if(draw_orientation){
 		glBegin (GL_LINES);
 	                glColor3f (0.0, 0.0, 1.0); // blue                                      

@@ -21,6 +21,8 @@ The rewrite divides the program into classes. It adds a GLUI control panel and t
 | [particle.h](particle.h), [particle.cpp](particle.cpp) | One particle: position, velocity, lifetime, and mass |
 | [object_stack.h](object_stack.h), [object_stack.cpp](object_stack.cpp), [object_node.h](object_node.h) | A linked list of spheres, each with a mass |
 | [object_thread.h](object_thread.h), [object_thread.cpp](object_thread.cpp) | Threads that move the objects |
+| [bezier_path.h](bezier_path.h), [bezier_path.cpp](bezier_path.cpp) | The keyframes and curves of the Bezier animation |
+| [params.txt](params.txt) | The keyframes of the CMPS 415 version |
 | [glut_interface.h](glut_interface.h), [glut_interface.cpp](glut_interface.cpp) | The GLUT window and callbacks |
 | [glui_tools.h](glui_tools.h), [glui_tools.cpp](glui_tools.cpp) | The GLUI control panel |
 | [makefile](makefile) | The build for macOS and Linux |
@@ -87,6 +89,7 @@ To start the program with the animation threads, type `./particle_system -t`.
 | `-w N`, `-width N` | Sets the window width (default 700) |
 | `-h N`, `-height N` | Sets the window height (default 700) |
 | `-t`, `-threads` | Starts the threads that move the objects |
+| `-b FILE`, `-bezier FILE` | Starts the Bezier animation with the keyframes in `FILE` |
 | `-help`, `-?` | Shows the options |
 
 | Key | Effect |
@@ -95,6 +98,8 @@ To start the program with the animation threads, type `./particle_system -t`.
 | `o` | Shows or hides the spheres and attractors |
 | `3` | Adds a sphere at a random position |
 | `2` | Removes the oldest sphere |
+| `B` | Starts or stops the Bezier animation |
+| `P` | Shows or hides the keyframes and curves of the Bezier animation |
 | `q` | Stops the program |
 
 ### Mouse
@@ -112,9 +117,24 @@ To change the scene, press a key to select a click mode. Then click in the windo
 | `c` | Restitution coefficient | Sets the coefficient, from 0 (bottom edge) to 2 (top edge). |
 | `k` | Drag coefficient | Sets the coefficient, from 0 (bottom edge) to 2 (top edge). |
 | `t` | Time step | Sets the time step, from 0.01 (bottom edge) to 3 (top edge). |
+| `T` | Animation speed | Sets the speed of the Bezier animation, from 0 (bottom edge) to 2 times the default speed (top edge). |
 | `w` | Wind | Sets the wind velocity. The center of the window is no wind. Each edge is a speed of 1. |
 
 A right click moves the nearest emitter to the cursor, in all click modes. The default click mode is `a`.
+
+### Bezier animation
+
+The Bezier animation moves the newest emitter and the newest attractor on smooth, closed curves. It also changes the mass of the attractor. If there is no attractor, the animation adds one.
+
+A file of keyframes controls the curves. Each line of the file is one keyframe with 7 numbers:
+
+1. The emitter position: x, y, z
+2. The attractor position: x, y, z
+3. The attractor mass
+
+The curves go near the keyframes, but not through them. Each curve is a closed quadratic B-spline. At the default speed, the program goes from one keyframe to the next in 50 steps.
+
+To start the animation with [params.txt](params.txt), press `B` in the window. The program reads `params.txt` from the current directory. To use a different file, start the program with `-b FILE`.
 
 ### Threads
 
@@ -130,7 +150,7 @@ With `-t`, the program starts three threads: one each for the attractors, the em
 - Without `-t`, the scene has no attractors and no spheres at the start. Only the drag force acts on the particles. To add an attractor or a sphere, use the mouse.
 - With `-t`, the threads replace the objects at intervals. The threads also replace the objects that you move or resize with the mouse.
 - The view does not rotate around the origin.
-- The rewrite does not have the Bezier-curve animation of the CMPS 415 version (`params.txt`).
+- When the Bezier animation is on, it sets the position of the newest emitter and attractor at each step. The mouse and the threads cannot move these two objects.
 
 ## Credits
 

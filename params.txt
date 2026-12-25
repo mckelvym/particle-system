@@ -1,0 +1,9 @@
+# Keyframes for the Bezier animation (key B, option -b FILE), from CMPS 415 Assignment #5.
+# One keyframe on each line: emitter x y z, attractor x y z, attractor mass (k1).
+# The emitter and the attractor move on a smooth closed curve near the keyframes.
+-20.0	25.0	0.0	15.0	-22.0	0.0	10.0
+-25.0	13.0	5.0	25.0	-20.0	5.0	2.0
+-25.0	-13.0	5.0	25.0	20.0	5.0	15.0
+-20.0	-25.0	0.0	15.0	22.0	0.0	10.0
+-15.0	-13.0	-5.0	0.0	15.0	-5.0	-5.0
+-15.0	13.0	-5.0	0.0	-15.0	-5.0	2.0

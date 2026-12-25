@@ -17,6 +17,7 @@ ParticleUtils 	* particle_system;
 GlutInterface 	* glut_interface;
 GluiTools	* glui_tools;
 bool use_threads = false;
+bool use_bezier = false;
 
 bool cmp(const char * string1, const char * string2);
 void show_usage();
@@ -31,6 +32,8 @@ int main(int argc, char **args){
 	app_name = basename(args[0]);	// get the application name from argument
 	particle_system = new ParticleUtils();
 	parse_args(argc, args);		// parse command line arguments (sets window size on particle_system)
+	if(use_bezier && !particle_system->start_bezier())	// read the keyframes before the windows open
+		exit(1);
 
 	glut_interface = new GlutInterface(argc, args, particle_system);
 	glui_tools = new GluiTools(glut_interface);
@@ -86,6 +89,9 @@ void show_usage(){
 	cout << "\n\t-t\t\t Run with animation threads.";
 	cout << "\n\t-threads";
 
+	cout << "\n\t-b FILE\t\t Start the Bezier animation with the keyframes in FILE.";
+	cout << "\n\t-bezier FILE\t (Key B starts it with params.txt.)";
+
 	cout << "\n\n";
 }
 
@@ -108,6 +114,12 @@ void parse_args(int argc, char **args){
 		}
 		else if(cmp(args[i], "-t")|| cmp(args[i], "-threads")){
 			use_threads = true;
+		}
+		else if(cmp(args[i], "-b")|| cmp(args[i], "-bezier")){
+			if(i+1 != argc){
+				particle_system->set_bezier_file(args[++i]);
+				use_bezier = true;
+			}
 		}
 	}
 }

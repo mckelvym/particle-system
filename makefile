@@ -15,7 +15,7 @@ endif
 LDLIBS += -lpthread
 
 PROGS = particle_system
-OBJECTS = main.o object_stack.o object_thread.o particle.o particle_utils.o glut_interface.o glui_tools.o
+OBJECTS = main.o bezier_path.o object_stack.o object_thread.o particle.o particle_utils.o glut_interface.o glui_tools.o
 
 all: $(PROGS)
 
